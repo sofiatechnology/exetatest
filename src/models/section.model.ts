@@ -1,21 +1,23 @@
 import { Column, DataType, HasMany, Model, Table } from 'sequelize-typescript';
-import { Course } from './course.model';
+import { Item } from './item.model';
+import { User } from './user.model';
 
 interface SectionCreationAttributes {
-  id: string;
   name: string;
+  id?: number;
 }
 
 @Table({
   tableName: 'sections',
-  timestamps: true,
+  timestamps: false,
 })
 export class Section extends Model<Section, SectionCreationAttributes> {
   @Column({
-    type: DataType.STRING(64),
+    type: DataType.INTEGER,
+    autoIncrement: true,
     primaryKey: true,
   })
-  declare id: string;
+  declare id: number;
 
   @Column({
     type: DataType.STRING,
@@ -23,20 +25,9 @@ export class Section extends Model<Section, SectionCreationAttributes> {
   })
   declare name: string;
 
-  @HasMany(() => Course)
-  declare courses: Course[];
+  @HasMany(() => Item)
+  declare items: Item[];
 
-  @Column({
-    type: DataType.DATE,
-    allowNull: false,
-    defaultValue: DataType.NOW,
-  })
-  declare createdAt: Date;
-
-  @Column({
-    type: DataType.DATE,
-    allowNull: false,
-    defaultValue: DataType.NOW,
-  })
-  declare updatedAt: Date;
+  @HasMany(() => User)
+  declare users: User[];
 }

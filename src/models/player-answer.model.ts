@@ -8,7 +8,7 @@ import {
 } from 'sequelize-typescript';
 import { GamePlayer } from './game-player.model';
 import { Question } from './question.model';
-import { QuestionResponse } from './question-response.model';
+import { Response } from './response.model';
 
 interface PlayerAnswerCreationAttributes {
   game_player_id: string;
@@ -61,15 +61,15 @@ export class PlayerAnswer extends Model<
   @BelongsTo(() => Question)
   declare question: Question;
 
-  @ForeignKey(() => QuestionResponse)
+  @ForeignKey(() => Response)
   @Column({
     type: DataType.UUID,
     allowNull: false,
   })
   declare response_id: string;
 
-  @BelongsTo(() => QuestionResponse)
-  declare response: QuestionResponse;
+  @BelongsTo(() => Response)
+  declare response: Response;
 
   @Column({
     type: DataType.BOOLEAN,

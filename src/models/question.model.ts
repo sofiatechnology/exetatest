@@ -7,26 +7,18 @@ import {
   Model,
   Table,
 } from 'sequelize-typescript';
-import { Level } from './level.model';
-import { Modele } from './modele.model';
 import { Course } from './course.model';
-import { QuestionResponse } from './question-response.model';
+import { Response } from './response.model';
 
 interface QuestionCreationAttributes {
-  text?: string | null;
-  response?: string[] | null;
-  correct_answer?: number | null;
-  time?: number | null;
-  level_id?: number | null;
-  modele_id?: string | null;
-  course_id?: string | null;
-  question?: string | null;
+  course_id: string | null;
+  question: string;
   time_limit?: number | null;
 }
 
 @Table({
   tableName: 'question',
-  timestamps: true,
+  updatedAt: false,
 })
 export class Question extends Model<Question, QuestionCreationAttributes> {
   @Column({
@@ -36,42 +28,6 @@ export class Question extends Model<Question, QuestionCreationAttributes> {
   })
   declare id: string;
 
-  @Column({
-    type: DataType.TEXT,
-    allowNull: true,
-  })
-  declare text: string | null;
-
-  @Column({
-    type: DataType.TEXT,
-    allowNull: true,
-  })
-  declare question: string | null;
-
-  @Column({
-    type: DataType.ARRAY(DataType.TEXT),
-    allowNull: true,
-  })
-  declare response: string[] | null;
-
-  @Column({
-    type: DataType.INTEGER,
-    allowNull: true,
-  })
-  declare correct_answer: number | null;
-
-  @Column({
-    type: DataType.INTEGER,
-    allowNull: true,
-  })
-  declare time: number | null;
-
-  @Column({
-    type: DataType.INTEGER,
-    allowNull: true,
-  })
-  declare time_limit: number | null;
-
   @ForeignKey(() => Course)
   @Column({
     type: DataType.UUID,
@@ -80,30 +36,22 @@ export class Question extends Model<Question, QuestionCreationAttributes> {
   declare course_id: string | null;
 
   @BelongsTo(() => Course)
-  declare course: Course | null;
+  declare course: Course;
 
-  @ForeignKey(() => Level)
+  @Column({
+    type: DataType.TEXT,
+    allowNull: false,
+  })
+  declare question: string;
+
   @Column({
     type: DataType.INTEGER,
     allowNull: true,
   })
-  declare level_id: number | null;
+  declare time_limit: number | null;
 
-  @BelongsTo(() => Level)
-  declare level: Level | null;
-
-  @ForeignKey(() => Modele)
-  @Column({
-    type: DataType.UUID,
-    allowNull: true,
-  })
-  declare modele_id: string | null;
-
-  @BelongsTo(() => Modele)
-  declare modele: Modele | null;
-
-  @HasMany(() => QuestionResponse)
-  declare responses: QuestionResponse[];
+  @HasMany(() => Response)
+  declare responses: Response[];
 
   @Column({
     type: DataType.DATE,
@@ -111,11 +59,4 @@ export class Question extends Model<Question, QuestionCreationAttributes> {
     defaultValue: DataType.NOW,
   })
   declare createdAt: Date;
-
-  @Column({
-    type: DataType.DATE,
-    allowNull: false,
-    defaultValue: DataType.NOW,
-  })
-  declare updatedAt: Date;
 }

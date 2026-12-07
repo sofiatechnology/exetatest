@@ -2,7 +2,7 @@
  * Match profiles.section (legacy free text) to a catalog section for backfill and practice.
  */
 
-export type SectionLike = { id: string; title: string };
+export type SectionLike = { id: number | string; title: string };
 
 export function normalizeSectionKey(value: string): string {
   return value
@@ -29,7 +29,7 @@ export function findSectionMatchingLegacyLabel(
     return null;
   }
 
-  const idMatch = sections.find((s) => s.id === legacy);
+  const idMatch = sections.find((s) => String(s.id) === legacy);
   if (idMatch) {
     return idMatch;
   }

@@ -1,8 +1,9 @@
 import { Module } from '@nestjs/common';
 import { SequelizeModule } from '@nestjs/sequelize';
 import { Item } from '../models/item.model';
-import { ItemCourse } from '../models/item-course.model';
-import { ItemQuestion } from '../models/item-question.model';
+import { Course } from '../models/course.model';
+import { Question } from '../models/question.model';
+import { Response } from '../models/response.model';
 import { User } from '../models/user.model';
 import { ItemService } from './item.service';
 import { ItemController } from './item.controller';
@@ -13,7 +14,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 
 @Module({
   imports: [
-    SequelizeModule.forFeature([Item, ItemCourse, ItemQuestion, User]),
+    SequelizeModule.forFeature([Item, Course, Question, Response, User]),
     SectionsModule,
   ],
   providers: [ItemService, RolesGuard],

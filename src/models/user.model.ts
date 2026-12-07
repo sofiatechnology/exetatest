@@ -1,4 +1,13 @@
-import { Column, DataType, Default, Model, Table } from 'sequelize-typescript';
+import {
+  BelongsTo,
+  Column,
+  DataType,
+  Default,
+  ForeignKey,
+  Model,
+  Table,
+} from 'sequelize-typescript';
+import { Section } from './section.model';
 
 export enum UserRoleEnum {
   ADMIN = 'admin',
@@ -7,19 +16,15 @@ export enum UserRoleEnum {
 
 interface UserCreationAttributes {
   email: string;
-  googleSubject?: string | null;
   country?: string | null;
   province?: string | null;
   avatar?: string | null;
+  role?: UserRoleEnum;
+  section_id?: number | null;
+  current_streak?: number;
+  longest_streak?: number;
   longitude?: number | null;
   latitude?: number | null;
-  region?: string | null;
-  role: UserRoleEnum;
-  section?: string | null;
-  section_id?: string | null;
-  current_streak: number;
-  longest_streak: number;
-  last_activity_date?: string | null;
 }
 
 @Table({
@@ -42,14 +47,6 @@ export class User extends Model<User, UserCreationAttributes> {
   declare email: string;
 
   @Column({
-    type: DataType.STRING(255),
-    allowNull: true,
-    unique: true,
-    field: 'google_subject',
-  })
-  declare googleSubject: string | null;
-
-  @Column({
     type: DataType.STRING,
     allowNull: true,
   })
@@ -67,42 +64,22 @@ export class User extends Model<User, UserCreationAttributes> {
   })
   declare avatar: string | null;
 
-  @Column({
-    type: DataType.DOUBLE,
-    allowNull: true,
-  })
-  declare longitude: number | null;
-
-  @Column({
-    type: DataType.DOUBLE,
-    allowNull: true,
-  })
-  declare latitude: number | null;
-
-  @Column({
-    type: DataType.STRING,
-    allowNull: true,
-  })
-  declare region: string | null;
-
-  @Column({
-    type: DataType.STRING,
-    allowNull: true,
-  })
-  declare section: string | null;
-
-  @Column({
-    type: DataType.STRING(64),
-    allowNull: true,
-  })
-  declare section_id: string | null;
-
   @Default(UserRoleEnum.USER)
   @Column({
     type: DataType.ENUM(...Object.values(UserRoleEnum)),
     allowNull: false,
   })
   declare role: UserRoleEnum;
+
+  @ForeignKey(() => Section)
+  @Column({
+    type: DataType.INTEGER,
+    allowNull: true,
+  })
+  declare section_id: number | null;
+
+  @BelongsTo(() => Section)
+  declare section: Section | null;
 
   @Default(0)
   @Column({
@@ -119,10 +96,16 @@ export class User extends Model<User, UserCreationAttributes> {
   declare longest_streak: number;
 
   @Column({
-    type: DataType.DATEONLY,
+    type: DataType.DOUBLE,
     allowNull: true,
   })
-  declare last_activity_date: string | null;
+  declare longitude: number | null;
+
+  @Column({
+    type: DataType.DOUBLE,
+    allowNull: true,
+  })
+  declare latitude: number | null;
 
   @Column({
     type: DataType.DATE,

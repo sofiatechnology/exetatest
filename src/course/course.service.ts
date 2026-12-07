@@ -6,8 +6,8 @@ import {
 import { InjectModel } from '@nestjs/sequelize';
 import { FindOptions, WhereOptions } from 'sequelize';
 import { Course } from '../models/course.model';
-import { Level } from '../models/level.model';
-import { Section } from '../models/section.model';
+import { Item } from '../models/item.model';
+import { Question } from '../models/question.model';
 import { CreateCourseDto } from './dto/create-course.dto';
 import { UpdateCourseDto } from './dto/update-course.dto';
 import { CourseQueryDto } from './dto/course-query.dto';
@@ -25,35 +25,27 @@ export class CourseService {
   constructor(
     @InjectModel(Course)
     private readonly courseModel: typeof Course,
-    @InjectModel(Section)
-    private readonly sectionModel: typeof Section,
+    @InjectModel(Item)
+    private readonly itemModel: typeof Item,
   ) {}
 
   private toResponse(course: Course): CourseResponseDto {
     return {
       id: course.id,
       name: course.name,
-      section_id: course.section_id,
       item_id: course.item_id,
       title: course.title,
       passage: course.passage,
+      author: course.author,
       created_at: course.createdAt,
       updated_at: course.updatedAt,
-      levels: course.levels?.map((level) => ({
-        id: level.id,
-        course_id: level.course_id,
-        title: level.title,
-        passage: level.passage,
-        created_at: level.createdAt,
-        updated_at: level.updatedAt,
-      })),
     };
   }
 
-  private async ensureSectionExists(sectionId: string): Promise<void> {
-    const section = await this.sectionModel.findByPk(sectionId);
-    if (!section) {
-      throw new BadRequestException('Section introuvable');
+  private async ensureItemExists(itemId: string): Promise<void> {
+    const item = await this.itemModel.findByPk(itemId);
+    if (!item) {
+      throw new BadRequestException('Item introuvable');
     }
   }
 
@@ -70,9 +62,14 @@ export class CourseService {
     if (!name) {
       throw new BadRequestException('name est requis');
     }
-    const section_id = dto.section_id.trim();
-    await this.ensureSectionExists(section_id);
-    const course = await this.courseModel.create({ name, section_id });
+    await this.ensureItemExists(dto.item_id);
+    const course = await this.courseModel.create({
+      name,
+      item_id: dto.item_id,
+      title: dto.title?.trim() ?? null,
+      passage: dto.passage ?? null,
+      author: dto.author?.trim() ?? null,
+    });
     return this.toResponse(course);
   }
 
@@ -81,7 +78,7 @@ export class CourseService {
   }
 
   async findBySection(
-    sectionId: string,
+    sectionId: number,
     query: CourseQueryDto,
   ): Promise<CourseListResponse> {
     return this.list({ ...query, section_id: sectionId }, true);
@@ -89,14 +86,19 @@ export class CourseService {
 
   private async list(
     query: CourseQueryDto,
-    requireLevels: boolean,
+    requireQuestions: boolean,
   ): Promise<CourseListResponse> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const offset = (page - 1) * limit;
     const where: WhereOptions<Course> = {};
+    if (query.item_id !== undefined) {
+      where.item_id = query.item_id;
+    }
+
+    const itemWhere: WhereOptions<Item> = {};
     if (query.section_id !== undefined) {
-      where.section_id = query.section_id.trim();
+      itemWhere.section_id = query.section_id;
     }
 
     const options: FindOptions<Course> = {
@@ -107,10 +109,18 @@ export class CourseService {
       ],
       limit,
       offset,
-      ...(requireLevels && {
-        include: [{ model: Level, required: true }],
-        distinct: true,
-      }),
+      include: [
+        {
+          model: Item,
+          required: Object.keys(itemWhere).length > 0,
+          where: Object.keys(itemWhere).length > 0 ? itemWhere : undefined,
+          attributes: [],
+        },
+        ...(requireQuestions
+          ? [{ model: Question, required: true, attributes: [] }]
+          : []),
+      ],
+      ...(requireQuestions && { distinct: true }),
     };
 
     const { rows, count } = await this.courseModel.findAndCountAll(options);
@@ -135,10 +145,18 @@ export class CourseService {
       }
       course.name = name;
     }
-    if (dto.section_id !== undefined) {
-      const section_id = dto.section_id.trim();
-      await this.ensureSectionExists(section_id);
-      course.section_id = section_id;
+    if (dto.item_id !== undefined) {
+      await this.ensureItemExists(dto.item_id);
+      course.item_id = dto.item_id;
+    }
+    if (dto.title !== undefined) {
+      course.title = dto.title.trim() || null;
+    }
+    if (dto.passage !== undefined) {
+      course.passage = dto.passage;
+    }
+    if (dto.author !== undefined) {
+      course.author = dto.author.trim() || null;
     }
     await course.save();
     return this.toResponse(course);

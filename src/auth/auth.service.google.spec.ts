@@ -26,8 +26,6 @@ import { Otp } from '../models/otp.model';
 import { User } from '../models/user.model';
 import { UsersService } from '../users/users.service';
 import { EmailService } from '../email/email.service';
-import { AuthTokensService } from './auth-tokens.service';
-
 type GoogleClientMock = {
   generateAuthUrl: jest.Mock;
   getToken: jest.Mock;
@@ -58,16 +56,10 @@ describe('AuthService Google OAuth', () => {
   const emailService = {
     sendLoginNotification: jest.fn(),
   };
-  const authTokensService = {
-    issueForUser: jest.fn(),
-    refresh: jest.fn(),
-    revoke: jest.fn(),
-  };
   const user = {
     id: 'user-id',
     email: 'student@example.com',
     avatar: null,
-    googleSubject: 'google-subject',
     update: jest.fn(),
   };
   const configValues: Record<string, string> = {
@@ -114,7 +106,6 @@ describe('AuthService Google OAuth', () => {
         { provide: JwtService, useValue: { sign: () => 'exetatest-jwt' } },
         { provide: UsersService, useValue: usersService },
         { provide: EmailService, useValue: emailService },
-        { provide: AuthTokensService, useValue: authTokensService },
       ],
     }).compile();
 
@@ -283,24 +274,15 @@ describe('AuthService Google OAuth', () => {
           picture: 'https://cdn.example.com/avatar.png',
         }),
       });
-      authTokensService.issueForUser.mockResolvedValue({
-        user: {
-          id: user.id,
-          email: user.email,
-          name: 'Student Name',
-        },
-        tokens: {
-          accessToken: 'app-access-token',
-          accessTokenExpiresIn: 900,
-          refreshToken: 'app-refresh-token',
-        },
-      });
-
       await expect(
-        service.authenticateGoogleIdToken('unlogged-google-id-token', platform),
+        service.authenticateGoogleIdToken(
+          'unlogged-google-id-token',
+          platform,
+          '127.0.0.1',
+        ),
       ).resolves.toMatchObject({
-        user: { id: user.id },
-        tokens: { accessTokenExpiresIn: 900 },
+        access_token: 'exetatest-jwt',
+        user: { id: user.id, email: user.email },
       });
 
       expect(googleClient.verifyIdToken).toHaveBeenCalledWith({
@@ -311,17 +293,12 @@ describe('AuthService Google OAuth', () => {
         where: { email: 'student@example.com' },
         defaults: {
           email: 'student@example.com',
-          googleSubject: 'google-subject',
           avatar: 'https://cdn.example.com/avatar.png',
           role: 'user',
           current_streak: 0,
           longest_streak: 0,
         },
       });
-      expect(authTokensService.issueForUser).toHaveBeenCalledWith(
-        user,
-        'Student Name',
-      );
     },
   );
 
@@ -341,7 +318,6 @@ describe('AuthService Google OAuth', () => {
         message: 'Google sign-in could not be verified.',
       },
     });
-    expect(authTokensService.issueForUser).not.toHaveBeenCalled();
     expect(userModel.findOrCreate).not.toHaveBeenCalled();
   });
 });

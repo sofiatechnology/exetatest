@@ -11,7 +11,6 @@ import { getModelToken } from '@nestjs/sequelize';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AuthService } from './auth.service';
-import { AuthTokensService } from './auth-tokens.service';
 import { AuthController } from './auth.controller';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { JwtStrategy } from './jwt.strategy';
@@ -31,10 +30,10 @@ describe('Google login token profile flow', () => {
     avatar,
     hasSelectedSections: true,
     isFirstLogin: false,
-    section_id: '01',
+    section_id: 1,
     section: 'Latin-Philo',
     country: 'CD',
-    region: 'GOMA',
+    province: 'Kinshasa',
     current_streak: 1,
     longest_streak: 1,
   };
@@ -54,7 +53,6 @@ describe('Google login token profile flow', () => {
       controllers: [UsersController, AuthController],
       providers: [
         AuthService,
-        { provide: AuthTokensService, useValue: {} },
         JwtStrategy,
         JwtAuthGuard,
         {

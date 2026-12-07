@@ -26,9 +26,7 @@ import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { GoogleIdTokenDto } from './dto/google-id-token.dto';
 import { GoogleTokenDto } from './dto/google-token.dto';
-import { LogoutDto } from './dto/logout.dto';
 import { MakeAdminDto } from './dto/make-admin.dto';
-import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { SendOtpDto } from './dto/send-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { UsersService } from '../users/users.service';
@@ -160,24 +158,21 @@ export class AuthController {
   @ApiOperation({
     summary: 'Sign in with a Google ID token',
     description:
-      'Verifies the ID token signature, issuer, expiration, and platform-specific audience using Google. Returns a 15-minute app access token and a rotating 30-day refresh token. OTP is not required.',
+      'Verifies the ID token signature, issuer, expiration, and platform-specific audience using Google. Returns a JWT access token (same shape as OTP login). OTP is not required.',
   })
   @ApiBody({ type: GoogleIdTokenDto })
   @ApiResponse({
     status: 200,
-    description: 'Google identity verified and app tokens issued',
+    description: 'Google identity verified and JWT session issued',
     schema: {
       example: {
+        access_token: 'eyJhbGciOiJIUzI1NiJ9...',
         user: {
-          id: 'app-user-id',
           email: 'student@example.com',
-          name: 'Student Name',
           avatar: 'https://example.com/avatar.png',
-        },
-        tokens: {
-          accessToken: '<app-access-token>',
-          accessTokenExpiresIn: 900,
-          refreshToken: '<app-refresh-token>',
+          hasSelectedSections: true,
+          current_streak: 0,
+          longest_streak: 0,
         },
       },
     },
@@ -195,42 +190,13 @@ export class AuthController {
     description: 'Google client ID for the selected platform is not configured',
   })
   @ApiResponse({ status: 429, description: 'Too many sign-in requests' })
-  googleSignIn(@Body() dto: GoogleIdTokenDto) {
+  googleSignIn(@Body() dto: GoogleIdTokenDto, @Req() req: Request) {
+    const ipAddress = req.ip || req.socket.remoteAddress || '0.0.0.0';
     return this.authService.authenticateGoogleIdToken(
       dto.idToken,
       dto.platform,
+      ipAddress,
     );
-  }
-
-  @Post('refresh')
-  @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { limit: 20, ttl: 60000 } })
-  @ApiOperation({
-    summary: 'Rotate an app refresh token',
-    description:
-      'Revokes the submitted refresh token and returns a new refresh token and 15-minute access token.',
-  })
-  @ApiBody({ type: RefreshTokenDto })
-  @ApiResponse({
-    status: 200,
-    description: 'Refresh token rotated',
-    schema: {
-      example: {
-        tokens: {
-          accessToken: '<new-app-access-token>',
-          accessTokenExpiresIn: 900,
-          refreshToken: '<new-app-refresh-token>',
-        },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Refresh token invalid or expired',
-  })
-  @ApiResponse({ status: 429, description: 'Too many refresh requests' })
-  refresh(@Body() dto: RefreshTokenDto) {
-    return this.authService.refreshSession(dto.refreshToken);
   }
 
   @Get('session')
@@ -256,16 +222,12 @@ export class AuthController {
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Revoke an app refresh token',
+    summary: 'Log out (client-side token discard)',
     description:
-      'Submit the refresh token to revoke it. Existing access tokens remain valid until they expire.',
+      'JWT sessions are stateless on the server. Clients should discard the access token locally.',
   })
-  @ApiBody({ type: LogoutDto, required: false })
-  @ApiResponse({ status: 200, description: 'Session logged out' })
-  async logout(@Body() dto: LogoutDto = new LogoutDto()) {
-    if (dto?.refreshToken) {
-      await this.authService.logoutRefreshToken(dto.refreshToken);
-    }
+  @ApiResponse({ status: 200, description: 'Logout acknowledged' })
+  logout() {
     return { success: true };
   }
 

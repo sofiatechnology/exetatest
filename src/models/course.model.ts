@@ -7,17 +7,15 @@ import {
   Model,
   Table,
 } from 'sequelize-typescript';
-import { Section } from './section.model';
-import { Level } from './level.model';
 import { Item } from './item.model';
 import { Question } from './question.model';
 
 interface CourseCreationAttributes {
+  item_id: string;
   name: string;
-  section_id?: string | null;
-  item_id?: string | null;
   title?: string | null;
   passage?: string | null;
+  author?: string | null;
 }
 
 @Table({
@@ -32,31 +30,21 @@ export class Course extends Model<Course, CourseCreationAttributes> {
   })
   declare id: string;
 
+  @ForeignKey(() => Item)
+  @Column({
+    type: DataType.UUID,
+    allowNull: false,
+  })
+  declare item_id: string;
+
+  @BelongsTo(() => Item)
+  declare item: Item;
+
   @Column({
     type: DataType.STRING,
     allowNull: false,
   })
   declare name: string;
-
-  @ForeignKey(() => Item)
-  @Column({
-    type: DataType.UUID,
-    allowNull: true,
-  })
-  declare item_id: string | null;
-
-  @BelongsTo(() => Item)
-  declare item: Item | null;
-
-  @ForeignKey(() => Section)
-  @Column({
-    type: DataType.STRING(64),
-    allowNull: true,
-  })
-  declare section_id: string | null;
-
-  @BelongsTo(() => Section)
-  declare section: Section | null;
 
   @Column({
     type: DataType.STRING(255),
@@ -70,8 +58,11 @@ export class Course extends Model<Course, CourseCreationAttributes> {
   })
   declare passage: string | null;
 
-  @HasMany(() => Level)
-  declare levels: Level[];
+  @Column({
+    type: DataType.STRING(255),
+    allowNull: true,
+  })
+  declare author: string | null;
 
   @HasMany(() => Question)
   declare questions: Question[];

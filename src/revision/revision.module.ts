@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { SequelizeModule } from '@nestjs/sequelize';
 import { AuthModule } from '../auth/auth.module';
 import { Question } from '../models/question.model';
-import { QuestionResponse } from '../models/question-response.model';
+import { Response } from '../models/response.model';
 import { Revision } from '../models/revision.model';
 import { RevisionQuestion } from '../models/revision-question.model';
 import { RevisionController } from './revision.controller';
@@ -15,7 +15,7 @@ import { RevisionService } from './revision.service';
       Revision,
       RevisionQuestion,
       Question,
-      QuestionResponse,
+      Response,
     ]),
   ],
   controllers: [RevisionController],

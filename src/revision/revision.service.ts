@@ -2,7 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/sequelize';
 import { Sequelize } from 'sequelize';
 import { Question } from '../models/question.model';
-import { QuestionResponse } from '../models/question-response.model';
+import { Response } from '../models/response.model';
 import { Revision } from '../models/revision.model';
 import { RevisionQuestion } from '../models/revision-question.model';
 import { CreateRevisionDto } from './dto/create-revision.dto';
@@ -16,8 +16,8 @@ export class RevisionService {
     private readonly revisionQuestionModel: typeof RevisionQuestion,
     @InjectModel(Question)
     private readonly questionModel: typeof Question,
-    @InjectModel(QuestionResponse)
-    private readonly questionResponseModel: typeof QuestionResponse,
+    @InjectModel(Response)
+    private readonly questionResponseModel: typeof Response,
     @InjectConnection()
     private readonly sequelize: Sequelize,
   ) {}
@@ -64,7 +64,11 @@ export class RevisionService {
 
       for (const [index, question] of questions.entries()) {
         const createdQuestion = await this.questionModel.create(
-          { text: question.text, time_limit: question.timeLimit },
+          {
+            question: question.text,
+            time_limit: question.timeLimit,
+            course_id: null,
+          },
           { transaction },
         );
 

@@ -4,22 +4,12 @@ import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 
 export class QuestionQueryDto {
   @ApiPropertyOptional({
-    example: 1,
-    description: 'Filter by level id',
-  })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  level_id?: number;
-
-  @ApiPropertyOptional({
     example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-    description: 'Filter by modele id',
+    description: 'Filter by course id',
   })
   @IsOptional()
   @IsUUID()
-  modele_id?: string;
+  course_id?: string;
 
   @ApiPropertyOptional({ example: 1, minimum: 1, default: 1 })
   @IsOptional()

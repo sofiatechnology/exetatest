@@ -21,12 +21,9 @@ async function main() {
   });
 
   await sequelize.authenticate();
-  const migrations = [
-    '002-live-games.sql',
-    '003-auth-sync.sql',
-    '004-model-parity.sql',
-    '005-language-all-sections.sql',
-  ];
+
+  // Fresh ERD baseline only. For existing DBs, prefer reset + 001.
+  const migrations = ['001-initial-schema.sql'];
 
   for (const migration of migrations) {
     const migrationPath = join(__dirname, 'migrations', migration);

@@ -46,7 +46,7 @@ export class OtpCleanupService implements OnModuleInit, OnModuleDestroy {
     const now = new Date();
     const deletedCount = await this.otpModel.destroy({
       where: {
-        expiresAt: { [Op.lt]: now },
+        expires_at: { [Op.lt]: now },
       },
     });
 

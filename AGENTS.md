@@ -77,11 +77,17 @@ src/
     email.module.ts
   models/
     user.model.ts
-    subject.model.ts
     otp.model.ts
+    section.model.ts
     item.model.ts
-    item-course.model.ts
-    item-question.model.ts
+    course.model.ts
+    question.model.ts
+    response.model.ts
+    revision.model.ts
+    revision-question.model.ts
+    game-session.model.ts
+    game-player.model.ts
+    player-answer.model.ts
   users/
     dto/
     users.controller.ts
@@ -92,16 +98,16 @@ src/
     item.controller.ts
     item.service.ts
     item.module.ts
-  item-course/
+  course/
     dto/
-    item-course.controller.ts
-    item-course.service.ts
-    item-course.module.ts
-  item-question/
+    course.controller.ts
+    course.service.ts
+    course.module.ts
+  question/
     dto/
-    item-question.controller.ts
-    item-question.service.ts
-    item-question.module.ts
+    question.controller.ts
+    question.service.ts
+    question.module.ts
   common/
     decorators/
       current-user.decorator.ts
@@ -381,8 +387,8 @@ For public routes inside a protected controller:
 ## API Design Rules
 
 - Use RESTful conventions
-- Use plural nouns for resources: `/items`, `/item-courses`, `/item-questions`
-- Use nested routes for relationships: `/item-questions/:itemId/questions`
+- Use plural nouns for resources: `/items`, `/courses`, `/questions`
+- Use nested routes for relationships where needed: `/courses?item_id=…`, `/questions?course_id=…`
 - Return consistent response shapes
 - Use proper HTTP status codes: `200`, `201`, `400`, `401`, `403`, `404`, `500`
 - Validate all request bodies with DTOs and `ValidationPipe`

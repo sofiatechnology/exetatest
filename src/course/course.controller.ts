@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseIntPipe,
   ParseUUIDPipe,
   Patch,
   Post,
@@ -59,7 +60,7 @@ export class CourseController {
   @ApiOperation({
     summary: 'List courses',
     description:
-      'Public. Optional filter: section_id. Use GET /courses/section/{sectionId} to filter by section in the path.',
+      'Public. Optional filters: item_id, section_id (via parent item). Use GET /courses/section/{sectionId} for section-scoped courses with questions.',
   })
   @ApiOkResponse({
     description: 'Courses returned successfully',
@@ -84,12 +85,12 @@ export class CourseController {
   @ApiOperation({
     summary: 'List courses for a section',
     description:
-      'Public. Returns only courses with at least one level, including their levels. Results are paginated; page and limit are optional.',
+      'Public. Returns only courses with at least one question. Results are paginated; page and limit are optional.',
   })
   @ApiParam({
     name: 'sectionId',
-    description: 'Section identifier',
-    example: '02',
+    description: 'Numeric section identifier',
+    example: 2,
   })
   @ApiOkResponse({
     description: 'Courses for the section returned successfully',
@@ -107,7 +108,7 @@ export class CourseController {
     },
   })
   findBySection(
-    @Param('sectionId') sectionId: string,
+    @Param('sectionId', ParseIntPipe) sectionId: number,
     @Query() query: CourseQueryDto,
   ): Promise<CourseListResponse> {
     return this.courseService.findBySection(sectionId, query);

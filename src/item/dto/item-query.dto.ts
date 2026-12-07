@@ -5,7 +5,6 @@ import {
   IsEnum,
   IsInt,
   IsOptional,
-  IsString,
   Max,
   Min,
 } from 'class-validator';
@@ -17,10 +16,16 @@ export class ItemQueryDto {
   @IsEnum(ItemTypeEnum)
   type?: ItemTypeEnum;
 
-  @ApiPropertyOptional({ example: '01' })
+  @ApiPropertyOptional({ example: 1 })
   @IsOptional()
-  @IsString()
-  section_id?: string;
+  @Transform(({ value }) =>
+    value === '' || value === undefined || value === null
+      ? undefined
+      : Number(value),
+  )
+  @IsInt()
+  @Min(1)
+  section_id?: number;
 
   @ApiPropertyOptional({ example: 2024 })
   @IsOptional()

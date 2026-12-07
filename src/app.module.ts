@@ -9,37 +9,22 @@ import { EmailModule } from './email/email.module';
 import { SectionsModule } from './sections/sections.module';
 import { UsersModule } from './users/users.module';
 import { ItemModule } from './item/item.module';
-import { ItemCourseModule } from './item-course/item-course.module';
-import { ItemQuestionModule } from './item-question/item-question.module';
 import { CourseModule } from './course/course.module';
-import { LevelModule } from './level/level.module';
-import { ModeleModule } from './modele/modele.module';
 import { QuestionModule } from './question/question.module';
 import { User } from './models/user.model';
 import { Otp } from './models/otp.model';
-import { RefreshToken } from './models/refresh-token.model';
-import { SyncEvent } from './models/sync-event.model';
-import { SyncMutation } from './models/sync-mutation.model';
-import { SyncRecord } from './models/sync-record.model';
 import { Item } from './models/item.model';
-import { ItemCourse } from './models/item-course.model';
-import { ItemQuestion } from './models/item-question.model';
 import { Section } from './models/section.model';
 import { Course } from './models/course.model';
-import { Level } from './models/level.model';
-import { Modele } from './models/modele.model';
 import { Question } from './models/question.model';
-import { EmailSuppression } from './models/email-suppression.model';
-import { WebhookEvent } from './models/webhook-event.model';
 import { ActivityStreakInterceptor } from './common/interceptors/activity-streak.interceptor';
-import { QuestionResponse } from './models/question-response.model';
+import { Response } from './models/response.model';
 import { Revision } from './models/revision.model';
 import { RevisionQuestion } from './models/revision-question.model';
 import { GameSession } from './models/game-session.model';
 import { GamePlayer } from './models/game-player.model';
 import { PlayerAnswer } from './models/player-answer.model';
 import { GameModule } from './game/game.module';
-import { SyncModule } from './sync/sync.module';
 import { RevisionModule } from './revision/revision.module';
 
 @Module({
@@ -94,21 +79,11 @@ import { RevisionModule } from './revision/revision.module';
     SequelizeModule.forFeature([
       User,
       Otp,
-      RefreshToken,
-      SyncEvent,
-      SyncMutation,
-      SyncRecord,
       Item,
-      ItemCourse,
-      ItemQuestion,
       Section,
       Course,
-      Level,
-      Modele,
       Question,
-      EmailSuppression,
-      WebhookEvent,
-      QuestionResponse,
+      Response,
       Revision,
       RevisionQuestion,
       GameSession,
@@ -120,14 +95,9 @@ import { RevisionModule } from './revision/revision.module';
     SectionsModule,
     UsersModule,
     ItemModule,
-    ItemCourseModule,
-    ItemQuestionModule,
     GameModule,
     CourseModule,
-    LevelModule,
-    ModeleModule,
     QuestionModule,
-    SyncModule,
     RevisionModule,
   ],
   controllers: [],

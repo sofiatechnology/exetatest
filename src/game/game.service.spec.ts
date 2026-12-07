@@ -4,7 +4,7 @@ import { GamePlayer } from '../models/game-player.model';
 import { GameSession, GameSessionStatus } from '../models/game-session.model';
 import { PlayerAnswer } from '../models/player-answer.model';
 import { Question } from '../models/question.model';
-import { QuestionResponse } from '../models/question-response.model';
+import { Response } from '../models/response.model';
 import { Revision } from '../models/revision.model';
 import { RevisionQuestion } from '../models/revision-question.model';
 import { GameGateway } from './game.gateway';
@@ -81,10 +81,8 @@ describe('GameService.submitAnswer', () => {
   };
   const question = {
     id: questionId,
-    text: 'What is the capital of North Kivu?',
-    question: null,
+    question: 'What is the capital of North Kivu?',
     time_limit: 30,
-    time: null,
     responses: [correctResponse, incorrectResponse],
   };
   const revisionQuestion = {
@@ -97,7 +95,14 @@ describe('GameService.submitAnswer', () => {
     host_id: 'c0d0e0f0-a0b0-40c0-80d0-e0f0a0b0c0d6',
     status: GameSessionStatus.ACTIVE,
     current_question_index: 1,
-    question_started_at: new Date(Date.now() - 1000),
+  };
+
+  const seedQuestionStartedAt = (openedAt: Date) => {
+    (
+      service as unknown as {
+        questionStartedAtBySession: Map<string, Date>;
+      }
+    ).questionStartedAtBySession.set(gameSessionId, openedAt);
   };
   const player = {
     id: playerId,
@@ -136,7 +141,7 @@ describe('GameService.submitAnswer', () => {
         },
         { provide: getModelToken(Question), useValue: {} },
         {
-          provide: getModelToken(QuestionResponse),
+          provide: getModelToken(Response),
           useValue: questionResponseModel,
         },
         { provide: getConnectionToken(), useValue: sequelize },
@@ -153,7 +158,7 @@ describe('GameService.submitAnswer', () => {
   });
 
   it('stores the validated answer and awards points without returning correctness', async () => {
-    session.question_started_at = new Date(Date.now() - 2500);
+    seedQuestionStartedAt(new Date(Date.now() - 2500));
     const result = await service.submitAnswer(gameSessionId, {
       game_player_id: playerId,
       response_id: responseId,

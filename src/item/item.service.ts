@@ -5,9 +5,10 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { FindOptions, Op, WhereOptions, fn, col } from 'sequelize';
-import { Item, ItemTypeEnum } from '../models/item.model';
-import { ItemCourse } from '../models/item-course.model';
-import { ItemQuestion } from '../models/item-question.model';
+import { Item, ItemCategoryEnum, ItemTypeEnum } from '../models/item.model';
+import { Course } from '../models/course.model';
+import { Question } from '../models/question.model';
+import { Response } from '../models/response.model';
 import { AdminSectionItemsQueryDto } from './dto/admin-section-items-query.dto';
 import { SectionsService } from '../sections/sections.service';
 import { CreateItemDto } from './dto/create-item.dto';
@@ -48,8 +49,8 @@ export class ItemService {
   constructor(
     @InjectModel(Item)
     private readonly itemModel: typeof Item,
-    @InjectModel(ItemCourse)
-    private readonly itemCourseModel: typeof ItemCourse,
+    @InjectModel(Course)
+    private readonly courseModel: typeof Course,
     private readonly sectionsService: SectionsService,
   ) {}
 
@@ -67,15 +68,14 @@ export class ItemService {
     };
   }
 
-  private validateSectionId(sectionId: string): string {
-    const trimmed = sectionId.trim();
-    if (!trimmed) {
+  private validateSectionId(sectionId: number): number {
+    if (!Number.isInteger(sectionId) || sectionId < 1) {
       throw new BadRequestException('section_id est requis');
     }
-    if (!this.sectionsService.findById(trimmed)) {
+    if (!this.sectionsService.findById(sectionId)) {
       throw new BadRequestException('Section introuvable');
     }
-    return trimmed;
+    return sectionId;
   }
 
   private async getItemOrFail(id: string): Promise<Item> {
@@ -88,32 +88,26 @@ export class ItemService {
 
   /**
    * Language (la) items are shared across every section.
-   * Other types stay section-scoped, while universal / is_all_sections
-   * items remain visible for any section filter.
+   * Other types stay section-scoped; is_all_sections items match any section.
    */
   private buildSectionScope(
-    sectionId: string,
-    type?: ItemTypeEnum,
+    sectionId: number,
+    category?: ItemCategoryEnum,
   ): WhereOptions<Item> {
-    if (type === ItemTypeEnum.LANGUES) {
+    if (category === ItemCategoryEnum.LANGUES) {
       return {};
     }
 
-    if (type !== undefined) {
+    if (category !== undefined) {
       return {
-        [Op.or]: [
-          { section_id: sectionId },
-          { universal: true },
-          { is_all_sections: true },
-        ],
+        [Op.or]: [{ section_id: sectionId }, { is_all_sections: true }],
       };
     }
 
     return {
       [Op.or]: [
         { section_id: sectionId },
-        { type: ItemTypeEnum.LANGUES },
-        { universal: true },
+        { category: ItemCategoryEnum.LANGUES },
         { is_all_sections: true },
       ],
     };
@@ -123,18 +117,18 @@ export class ItemService {
     const where: WhereOptions<Item> = {};
 
     if (query.type !== undefined) {
-      where.type = query.type;
+      where.category = query.type;
     }
     if (query.year !== undefined) {
       where.year = query.year;
     }
     if (query.universal !== undefined) {
-      where.universal = query.universal;
+      where.is_all_sections = query.universal;
     }
     if (query.section_id !== undefined) {
       Object.assign(
         where,
-        this.buildSectionScope(query.section_id.trim(), query.type),
+        this.buildSectionScope(query.section_id, query.type),
       );
     }
 
@@ -142,13 +136,13 @@ export class ItemService {
   }
 
   private buildTypedSectionWhere(
-    sectionId: string,
-    type: ItemTypeEnum,
+    sectionId: number,
+    category: ItemCategoryEnum,
     year?: number,
   ): WhereOptions<Item> {
     const where: WhereOptions<Item> = {
-      type,
-      ...this.buildSectionScope(sectionId, type),
+      category,
+      ...this.buildSectionScope(sectionId, category),
     };
     if (year !== undefined) {
       where.year = year;
@@ -160,11 +154,9 @@ export class ItemService {
     const section_id = this.validateSectionId(dto.section_id);
     const isLanguage = dto.type === ItemTypeEnum.LANGUES;
     const item = await this.itemModel.create({
-      type: dto.type,
+      category: dto.type,
       section_id,
       year: dto.year,
-      // Language items are always available for every section.
-      universal: isLanguage ? true : (dto.universal ?? false),
       is_all_sections: isLanguage ? true : (dto.universal ?? false),
     });
     return this.toResponse(item);
@@ -300,9 +292,15 @@ export class ItemService {
           order: [fn('RANDOM')],
           include: [
             {
-              model: ItemCourse,
+              model: Course,
               required: true,
-              include: [{ model: ItemQuestion, required: true }],
+              include: [
+                {
+                  model: Question,
+                  required: true,
+                  include: [{ model: Response, required: true }],
+                },
+              ],
             },
           ],
         });
@@ -315,10 +313,10 @@ export class ItemService {
 
         const courses = (item.courses ?? [])
           .slice()
-          .sort((left, right) => left.course.localeCompare(right.course))
+          .sort((left, right) => left.name.localeCompare(right.name))
           .map((course) => ({
             id: course.id,
-            course: course.course,
+            course: course.name,
             passage: course.passage,
             questions: (course.questions ?? [])
               .slice()
@@ -354,10 +352,20 @@ export class ItemService {
     };
   }
 
-  private toCompleteTestQuestion(
-    question: ItemQuestion,
-  ): CompleteTestQuestionDto {
-    const options = question.options.slice();
+  private orderedResponseOptions(responses: Response[]): string[] {
+    return [...responses]
+      .sort(
+        (left, right) =>
+          left.createdAt.getTime() - right.createdAt.getTime() ||
+          left.id.localeCompare(right.id),
+      )
+      .map((response) => response.option_text);
+  }
+
+  private toCompleteTestQuestion(question: Question): CompleteTestQuestionDto {
+    const options = this.orderedResponseOptions(
+      question.responses ?? [],
+    ).slice();
 
     for (let index = options.length - 1; index > 0; index -= 1) {
       const randomIndex = Math.floor(Math.random() * (index + 1));
@@ -377,11 +385,11 @@ export class ItemService {
   async update(id: string, dto: UpdateItemDto): Promise<ItemResponseDto> {
     const item = await this.getItemOrFail(id);
     const updates: Partial<
-      Pick<Item, 'type' | 'section_id' | 'year' | 'universal'>
+      Pick<Item, 'category' | 'section_id' | 'year' | 'is_all_sections'>
     > = {};
 
     if (dto.type !== undefined) {
-      updates.type = dto.type;
+      updates.category = dto.type;
     }
     if (dto.section_id !== undefined) {
       updates.section_id = this.validateSectionId(dto.section_id);
@@ -390,12 +398,12 @@ export class ItemService {
       updates.year = dto.year;
     }
     if (dto.universal !== undefined) {
-      updates.universal = dto.universal;
+      updates.is_all_sections = dto.universal;
     }
 
-    const nextType = updates.type ?? item.type;
-    if (nextType === ItemTypeEnum.LANGUES) {
-      updates.universal = true;
+    const nextCategory = updates.category ?? item.category;
+    if (nextCategory === ItemCategoryEnum.LANGUES) {
+      updates.is_all_sections = true;
     }
 
     if (Object.keys(updates).length === 0) {
@@ -413,7 +421,7 @@ export class ItemService {
       return new Map();
     }
 
-    const rows = (await this.itemCourseModel.findAll({
+    const rows = (await this.courseModel.findAll({
       attributes: ['item_id', [fn('COUNT', col('id')), 'courseCount']],
       where: { item_id: { [Op.in]: itemIds } },
       group: ['item_id'],
@@ -424,7 +432,7 @@ export class ItemService {
   }
 
   async findBySectionAdmin(
-    sectionId: string,
+    sectionId: number,
     query: AdminSectionItemsQueryDto,
   ): Promise<{
     items: AdminItemSummary[];
@@ -435,12 +443,13 @@ export class ItemService {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const offset = (page - 1) * limit;
+    const validatedSectionId = this.validateSectionId(sectionId);
     const filters: WhereOptions<Item>[] = [
-      this.buildSectionScope(sectionId.trim()),
+      this.buildSectionScope(validatedSectionId),
     ];
 
     if (query.universal !== undefined) {
-      filters.push({ universal: query.universal });
+      filters.push({ is_all_sections: query.universal });
     }
     if (query.year !== undefined) {
       filters.push({ year: query.year });

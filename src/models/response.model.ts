@@ -9,10 +9,10 @@ import {
 } from 'sequelize-typescript';
 import { Question } from './question.model';
 
-interface QuestionResponseCreationAttributes {
+interface ResponseCreationAttributes {
   question_id: string;
-  option_text: string;
   question?: string | null;
+  option_text: string;
   is_correct?: boolean;
 }
 
@@ -20,10 +20,7 @@ interface QuestionResponseCreationAttributes {
   tableName: 'responses',
   timestamps: true,
 })
-export class QuestionResponse extends Model<
-  QuestionResponse,
-  QuestionResponseCreationAttributes
-> {
+export class Response extends Model<Response, ResponseCreationAttributes> {
   @Column({
     type: DataType.UUID,
     defaultValue: DataType.UUIDV4,

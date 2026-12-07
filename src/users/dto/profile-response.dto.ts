@@ -11,16 +11,17 @@ export class ProfileResponseDto {
   avatar: string | null;
 
   @ApiPropertyOptional({
-    example: 'LATIN-PHILO',
+    example: 'Latin-Philo',
     nullable: true,
+    description: 'Resolved section title from catalog',
   })
   section: string | null;
 
   @ApiPropertyOptional({
-    example: '01',
+    example: 1,
     nullable: true,
   })
-  section_id: string | null;
+  section_id: number | null;
 
   @ApiProperty({ type: String, format: 'date-time' })
   created_at: Date;

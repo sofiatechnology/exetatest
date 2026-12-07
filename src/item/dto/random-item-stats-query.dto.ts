@@ -1,12 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
-import {
-  ArrayNotEmpty,
-  IsArray,
-  IsEnum,
-  IsNotEmpty,
-  IsString,
-} from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { ArrayNotEmpty, IsArray, IsEnum, IsInt, Min } from 'class-validator';
 
 export enum RandomItemStatsFieldEnum {
   ID = 'id',
@@ -20,12 +14,13 @@ export enum RandomItemStatsFieldEnum {
 
 export class RandomItemStatsQueryDto {
   @ApiProperty({
-    example: '01',
+    example: 1,
     description: 'Section identifier used to select items',
   })
-  @IsString()
-  @IsNotEmpty()
-  section_id: string;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  section_id: number;
 
   @ApiPropertyOptional({
     enum: RandomItemStatsFieldEnum,

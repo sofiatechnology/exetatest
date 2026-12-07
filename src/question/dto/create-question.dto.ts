@@ -1,9 +1,10 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMinSize,
   IsArray,
   IsInt,
   IsNotEmpty,
+  IsOptional,
   IsString,
   IsUUID,
   Min,
@@ -13,7 +14,14 @@ export class CreateQuestionDto {
   @ApiProperty({ example: 'Quelle est la capitale du Nord-Kivu ?' })
   @IsString()
   @IsNotEmpty()
-  text: string;
+  question: string;
+
+  @ApiProperty({
+    example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    description: 'Parent course id',
+  })
+  @IsUUID()
+  course_id: string;
 
   @ApiProperty({
     example: ['goma', 'bukavu', 'beni'],
@@ -21,7 +29,7 @@ export class CreateQuestionDto {
     description: 'Answer options',
   })
   @IsArray()
-  @ArrayMinSize(1)
+  @ArrayMinSize(2)
   @IsString({ each: true })
   response: string[];
 
@@ -33,26 +41,12 @@ export class CreateQuestionDto {
   @Min(0)
   correct_answer: number;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 30,
-    description: 'Time limit in seconds',
+    description: 'Optional time limit in seconds',
   })
+  @IsOptional()
   @IsInt()
   @Min(1)
-  time: number;
-
-  @ApiProperty({
-    example: 1,
-    description: 'Parent level id from GET /levels',
-  })
-  @IsInt()
-  @Min(1)
-  level_id: number;
-
-  @ApiProperty({
-    example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-    description: 'Parent modele id from GET /modele',
-  })
-  @IsUUID()
-  modele_id: string;
+  time_limit?: number;
 }

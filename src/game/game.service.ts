@@ -11,7 +11,7 @@ import { GamePlayer } from '../models/game-player.model';
 import { GameSession, GameSessionStatus } from '../models/game-session.model';
 import { PlayerAnswer } from '../models/player-answer.model';
 import { Question } from '../models/question.model';
-import { QuestionResponse } from '../models/question-response.model';
+import { Response } from '../models/response.model';
 import { Revision } from '../models/revision.model';
 import { RevisionQuestion } from '../models/revision-question.model';
 import { CreateGameDto } from './dto/create-game.dto';
@@ -34,6 +34,9 @@ export function calculateGameScore(isCorrect: boolean): number {
 
 @Injectable()
 export class GameService {
+  /** In-memory question open times (not an ERD column). */
+  private readonly questionStartedAtBySession = new Map<string, Date>();
+
   constructor(
     @InjectModel(GameSession)
     private readonly gameSessionModel: typeof GameSession,
@@ -47,8 +50,8 @@ export class GameService {
     private readonly revisionQuestionModel: typeof RevisionQuestion,
     @InjectModel(Question)
     private readonly questionModel: typeof Question,
-    @InjectModel(QuestionResponse)
-    private readonly questionResponseModel: typeof QuestionResponse,
+    @InjectModel(Response)
+    private readonly questionResponseModel: typeof Response,
     @InjectConnection()
     private readonly sequelize: Sequelize,
     private readonly gameGateway: GameGateway,
@@ -137,7 +140,7 @@ export class GameService {
     if (
       session.status === GameSessionStatus.ACTIVE &&
       session.current_question_index > 0 &&
-      session.question_started_at
+      this.questionStartedAtBySession.get(session.id)
     ) {
       const revisionQuestion = await this.getRevisionQuestion(
         session,
@@ -148,7 +151,7 @@ export class GameService {
           revisionQuestion,
           session.current_question_index,
           questionCount,
-          session.question_started_at,
+          this.questionStartedAtBySession.get(session.id) ?? new Date(),
         );
       }
     }
@@ -192,7 +195,7 @@ export class GameService {
       session.status = GameSessionStatus.ACTIVE;
       session.current_question_index = 1;
       session.started_at = openedAt;
-      session.question_started_at = openedAt;
+      this.questionStartedAtBySession.set(session.id, openedAt);
       await session.save({ transaction });
 
       return {
@@ -234,7 +237,7 @@ export class GameService {
       if (nextIndex > questionCount) {
         session.status = GameSessionStatus.ENDED;
         session.ended_at = new Date();
-        session.question_started_at = null;
+        this.questionStartedAtBySession.delete(session.id);
         await session.save({ transaction });
         return {
           status: session.status,
@@ -250,7 +253,7 @@ export class GameService {
         transaction,
       );
       session.current_question_index = nextIndex;
-      session.question_started_at = openedAt;
+      this.questionStartedAtBySession.set(session.id, openedAt);
       await session.save({ transaction });
 
       return {
@@ -290,7 +293,7 @@ export class GameService {
       if (session.status !== GameSessionStatus.ACTIVE) {
         throw new ConflictException('Game is not accepting answers');
       }
-      if (!session.question_started_at) {
+      if (!this.questionStartedAtBySession.get(session.id)) {
         throw new ConflictException('The current question has not started');
       }
 
@@ -303,7 +306,9 @@ export class GameService {
       const timeLimitSeconds = this.getTimeLimitSeconds(revisionQuestion);
       const timeTakenMs = Math.max(
         0,
-        answerReceivedAt - session.question_started_at.getTime(),
+        answerReceivedAt -
+          (this.questionStartedAtBySession.get(session.id)?.getTime() ??
+            answerReceivedAt),
       );
       if (timeTakenMs > timeLimitSeconds * 1000) {
         throw new BadRequestException('Answer time has expired');
@@ -437,7 +442,7 @@ export class GameService {
       const endTime = new Date();
       session.status = GameSessionStatus.ENDED;
       session.ended_at = endTime;
-      session.question_started_at = null;
+      this.questionStartedAtBySession.delete(session.id);
       await session.save({ transaction });
       return endTime;
     });
@@ -528,7 +533,7 @@ export class GameService {
     }
 
     const question = revisionQuestion.question;
-    if (!(question.text ?? question.question)?.trim()) {
+    if (!question.question?.trim()) {
       throw new BadRequestException('Question text is required for live games');
     }
     const correctResponses = question.responses.filter(
@@ -546,7 +551,6 @@ export class GameService {
     const timeLimit =
       revisionQuestion.time_limit ??
       revisionQuestion.question.time_limit ??
-      revisionQuestion.question.time ??
       DEFAULT_TIME_LIMIT_SECONDS;
     if (!Number.isInteger(timeLimit) || timeLimit < 1 || timeLimit > 2147483) {
       throw new BadRequestException(
@@ -565,7 +569,7 @@ export class GameService {
     const question = revisionQuestion.question;
     return {
       question_id: question.id,
-      question: question.text ?? question.question ?? '',
+      question: question.question ?? '',
       question_index: questionIndex,
       question_count: questionCount,
       time_limit_seconds: this.getTimeLimitSeconds(revisionQuestion),

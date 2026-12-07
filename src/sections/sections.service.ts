@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ConflictException,
   Injectable,
   NotFoundException,
   OnModuleInit,
@@ -14,9 +13,9 @@ import { CreateSectionDto } from './dto/create-section.dto';
 import { UpdateSectionDto } from './dto/update-section.dto';
 import { SectionResponseDto } from './dto/section-response.dto';
 
-/** Internal catalog shape used by profile/legacy matching (title = name). */
+/** Internal catalog shape used by profile matching (title = name). */
 export type CatalogSection = {
-  id: string;
+  id: number;
   title: string;
 };
 
@@ -28,7 +27,7 @@ export type AdminStatsResponse = {
 };
 
 export type AdminSectionSummary = {
-  section_id: string;
+  section_id: number;
   title: string;
   itemCount: number;
 };
@@ -58,9 +57,15 @@ export class SectionsService implements OnModuleInit {
     return {
       id: section.id,
       name: section.name,
-      created_at: section.createdAt,
-      updated_at: section.updatedAt,
     };
+  }
+
+  private parseSectionId(raw: string | number): number {
+    const id = typeof raw === 'number' ? raw : Number(String(raw).trim());
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new BadRequestException('Section introuvable');
+    }
+    return id;
   }
 
   private async reloadCache(): Promise<void> {
@@ -70,7 +75,7 @@ export class SectionsService implements OnModuleInit {
     this.cache = rows.map((row) => this.toCatalogSection(row));
   }
 
-  private async getSectionOrFail(id: string): Promise<Section> {
+  private async getSectionOrFail(id: number): Promise<Section> {
     const section = await this.sectionModel.findByPk(id);
     if (!section) {
       throw new NotFoundException('Section introuvable');
@@ -79,17 +84,18 @@ export class SectionsService implements OnModuleInit {
   }
 
   /**
-   * Validates a section id for profile PATCH. Returns null to clear. Throws if id is not found.
+   * Validates a section id for profile PATCH. Returns null to clear.
    */
-  resolveSectionIdForProfile(raw: string | null | undefined): string | null {
-    if (
-      raw === null ||
-      raw === undefined ||
-      (typeof raw === 'string' && !raw.trim())
-    ) {
+  resolveSectionIdForProfile(
+    raw: string | number | null | undefined,
+  ): number | null {
+    if (raw === null || raw === undefined) {
       return null;
     }
-    const id = String(raw).trim();
+    if (typeof raw === 'string' && !raw.trim()) {
+      return null;
+    }
+    const id = this.parseSectionId(raw);
     if (!this.findById(id)) {
       throw new BadRequestException('Section introuvable');
     }
@@ -104,11 +110,15 @@ export class SectionsService implements OnModuleInit {
     return this.cache.length;
   }
 
-  findById(id: string): CatalogSection | undefined {
-    return this.cache.find((section) => section.id === id);
+  findById(id: string | number): CatalogSection | undefined {
+    const numericId = typeof id === 'number' ? id : Number(String(id).trim());
+    if (!Number.isInteger(numericId)) {
+      return undefined;
+    }
+    return this.cache.find((section) => section.id === numericId);
   }
 
-  getSectionById(id: string): CatalogSection {
+  getSectionById(id: string | number): CatalogSection {
     const section = this.findById(id);
     if (!section) {
       throw new NotFoundException('Section introuvable');
@@ -123,29 +133,28 @@ export class SectionsService implements OnModuleInit {
     return rows.map((row) => this.toResponse(row));
   }
 
-  async findOne(id: string): Promise<SectionResponseDto> {
-    return this.toResponse(await this.getSectionOrFail(id));
+  async findOne(id: string | number): Promise<SectionResponseDto> {
+    return this.toResponse(
+      await this.getSectionOrFail(this.parseSectionId(id)),
+    );
   }
 
   async create(dto: CreateSectionDto): Promise<SectionResponseDto> {
-    const id = dto.id.trim();
     const name = dto.name.trim();
     if (!name) {
       throw new BadRequestException('name est requis');
     }
 
-    const existing = await this.sectionModel.findByPk(id);
-    if (existing) {
-      throw new ConflictException('Une section avec cet id existe déjà');
-    }
-
-    const section = await this.sectionModel.create({ id, name });
+    const section = await this.sectionModel.create({ name });
     await this.reloadCache();
     return this.toResponse(section);
   }
 
-  async update(id: string, dto: UpdateSectionDto): Promise<SectionResponseDto> {
-    const section = await this.getSectionOrFail(id);
+  async update(
+    id: string | number,
+    dto: UpdateSectionDto,
+  ): Promise<SectionResponseDto> {
+    const section = await this.getSectionOrFail(this.parseSectionId(id));
     if (dto.name !== undefined) {
       const name = dto.name.trim();
       if (!name) {
@@ -158,8 +167,8 @@ export class SectionsService implements OnModuleInit {
     return this.toResponse(section);
   }
 
-  async remove(id: string): Promise<void> {
-    const section = await this.getSectionOrFail(id);
+  async remove(id: string | number): Promise<void> {
+    const section = await this.getSectionOrFail(this.parseSectionId(id));
     await section.destroy();
     await this.reloadCache();
   }
@@ -181,10 +190,10 @@ export class SectionsService implements OnModuleInit {
       attributes: ['section_id', [fn('COUNT', col('id')), 'itemCount']],
       group: ['section_id'],
       raw: true,
-    })) as unknown as Array<{ section_id: string; itemCount: string | number }>;
+    })) as unknown as Array<{ section_id: number; itemCount: string | number }>;
 
     const itemCountBySectionId = new Map(
-      rows.map((row) => [row.section_id, Number(row.itemCount)]),
+      rows.map((row) => [Number(row.section_id), Number(row.itemCount)]),
     );
 
     return this.cache.map((section) => ({

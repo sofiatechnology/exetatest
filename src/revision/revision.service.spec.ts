@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getConnectionToken, getModelToken } from '@nestjs/sequelize';
 import { Question } from '../models/question.model';
-import { QuestionResponse } from '../models/question-response.model';
+import { Response } from '../models/response.model';
 import { Revision } from '../models/revision.model';
 import { RevisionQuestion } from '../models/revision-question.model';
 import { CreateRevisionDto } from './dto/create-revision.dto';
@@ -42,7 +42,7 @@ describe('RevisionService.create', () => {
         },
         { provide: getModelToken(Question), useValue: questionModel },
         {
-          provide: getModelToken(QuestionResponse),
+          provide: getModelToken(Response),
           useValue: questionResponseModel,
         },
         { provide: getConnectionToken(), useValue: sequelize },
@@ -85,7 +85,7 @@ describe('RevisionService.create', () => {
     );
     expect(questionModel.create).toHaveBeenNthCalledWith(
       1,
-      { text: 'First question', time_limit: 30 },
+      { course_id: null, question: 'First question', time_limit: 30 },
       { transaction },
     );
     expect(questionResponseModel.bulkCreate).toHaveBeenNthCalledWith(

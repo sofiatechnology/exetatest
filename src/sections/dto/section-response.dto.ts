@@ -1,15 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
 
 export class SectionResponseDto {
-  @ApiProperty({ example: '01' })
-  id: string;
+  @ApiProperty({ example: 1 })
+  id: number;
 
   @ApiProperty({ example: 'LATIN – PHILO' })
   name: string;
-
-  @ApiProperty({ example: '2024-06-07T12:00:00.000Z' })
-  created_at: Date;
-
-  @ApiProperty({ example: '2024-06-07T12:00:00.000Z' })
-  updated_at: Date;
 }

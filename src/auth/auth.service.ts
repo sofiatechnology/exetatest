@@ -28,7 +28,6 @@ import {
   signGoogleOAuthState,
   verifyGoogleOAuthState,
 } from './utils/google-oauth-state.util';
-import { AuthTokensService } from './auth-tokens.service';
 import { GoogleAuthPlatform } from './auth.constants';
 
 @Injectable()
@@ -38,8 +37,6 @@ export class AuthService {
   private static readonly OTP_TTL_MINUTES = 10;
   private static readonly OTP_RATE_LIMIT_MAX_REQUESTS = 3;
   private static readonly OTP_RATE_LIMIT_WINDOW_MINUTES = 10;
-  private static readonly OTP_IP_RATE_LIMIT_MAX_REQUESTS = 10;
-  private static readonly OTP_MAX_VERIFY_ATTEMPTS = 5;
   private static readonly INVALID_OTP_MESSAGE = 'Code OTP invalide ou expiré';
   private googleClient?: OAuth2Client;
   private googleVerificationClient?: OAuth2Client;
@@ -54,7 +51,6 @@ export class AuthService {
     private jwtService: JwtService,
     private emailService: EmailService,
     private usersService: UsersService,
-    private readonly authTokensService: AuthTokensService,
   ) {
     this.googleRedirectUri = this.configService.getOrThrow<string>(
       'GOOGLE_REDIRECT_URI',
@@ -65,44 +61,14 @@ export class AuthService {
     return this.userModel.findOne({ where: { email } });
   }
 
-  async findOrCreateGoogleUser(
-    googleSubject: string,
-    email: string,
-    avatar?: string,
-  ): Promise<User> {
+  async findOrCreateGoogleUser(email: string, avatar?: string): Promise<User> {
     const normalizedEmail = email.trim().toLowerCase();
-    const userBySubject = await this.userModel.findOne({
-      where: { googleSubject },
-    });
-    if (userBySubject) {
-      const updates: Partial<User> = {};
-      if (userBySubject.email !== normalizedEmail) {
-        updates.email = normalizedEmail;
-      }
-      if (avatar && userBySubject.avatar !== avatar) {
-        updates.avatar = avatar;
-      }
-      if (Object.keys(updates).length) {
-        try {
-          await userBySubject.update(updates);
-        } catch (error) {
-          if (error instanceof UniqueConstraintError) {
-            throw new ConflictException(
-              'Google account email is already linked to another user',
-            );
-          }
-          throw error;
-        }
-      }
-      return userBySubject;
-    }
 
     try {
       const [user, created] = await this.userModel.findOrCreate({
         where: { email: normalizedEmail },
         defaults: {
           email: normalizedEmail,
-          googleSubject,
           ...(avatar ? { avatar } : {}),
           role: UserRoleEnum.USER,
           current_streak: 0,
@@ -110,30 +76,14 @@ export class AuthService {
         },
       });
 
-      if (user.googleSubject && user.googleSubject !== googleSubject) {
-        throw new UnauthorizedException(
-          'Google account could not be linked to this user',
-        );
-      }
-
-      const updates: Partial<User> = {};
-      if (!created && !user.googleSubject) {
-        updates.googleSubject = googleSubject;
-      }
-      if (avatar && user.avatar !== avatar) {
-        updates.avatar = avatar;
-      }
-      if (Object.keys(updates).length) {
-        await user.update(updates);
+      if (!created && avatar && user.avatar !== avatar) {
+        await user.update({ avatar });
       }
       return user;
     } catch (error) {
-      if (error instanceof UnauthorizedException) {
-        throw error;
-      }
       if (error instanceof UniqueConstraintError) {
         const concurrentUser = await this.userModel.findOne({
-          where: { googleSubject },
+          where: { email: normalizedEmail },
         });
         if (concurrentUser) {
           return concurrentUser;
@@ -363,7 +313,6 @@ export class AuthService {
     }
 
     const user = await this.findOrCreateGoogleUser(
-      payload.sub,
       payload.email,
       payload.picture,
     );
@@ -373,6 +322,7 @@ export class AuthService {
   async authenticateGoogleIdToken(
     idToken: string,
     platform: GoogleAuthPlatform,
+    ipAddress: string = '0.0.0.0',
   ) {
     const audience = this.getGoogleClientId(platform);
     let payload: TokenPayload | undefined;
@@ -397,23 +347,14 @@ export class AuthService {
     }
 
     const user = await this.findOrCreateGoogleUser(
-      payload.sub,
       payload.email,
       payload.picture,
     );
-    return this.authTokensService.issueForUser(user, payload.name);
+    return this.login(user, ipAddress, { notifyLoginEmail: true });
   }
 
   async getSessionUserState(userId: string) {
     return this.usersService.getUserAuthState(userId);
-  }
-
-  async refreshSession(refreshToken: string) {
-    return this.authTokensService.refresh(refreshToken);
-  }
-
-  async logoutRefreshToken(refreshToken: string) {
-    return this.authTokensService.revoke(refreshToken);
   }
 
   private displayNameFromEmail(email: string): string {
@@ -514,20 +455,6 @@ export class AuthService {
       windowStart.getMinutes() - AuthService.OTP_RATE_LIMIT_WINDOW_MINUTES,
     );
 
-    const recentIpRequests = await this.otpModel.count({
-      where: {
-        requestIp: ipAddress,
-        createdAt: { [Op.gte]: windowStart },
-      },
-    });
-
-    if (recentIpRequests >= AuthService.OTP_IP_RATE_LIMIT_MAX_REQUESTS) {
-      throw new HttpException(
-        'Trop de demandes OTP depuis cette adresse. Veuillez réessayer plus tard.',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-
     let user = await this.validateUser(normalizedEmail);
 
     if (!user) {
@@ -547,7 +474,7 @@ export class AuthService {
 
     const recentOtpRequests = await this.otpModel.count({
       where: {
-        userId: user.id,
+        user_id: user.id,
         createdAt: { [Op.gte]: windowStart },
       },
     });
@@ -561,12 +488,12 @@ export class AuthService {
 
     const now = new Date();
     await this.otpModel.update(
-      { isVerified: true },
+      { is_used: true },
       {
         where: {
-          userId: user.id,
-          isVerified: false,
-          expiresAt: { [Op.gt]: now },
+          user_id: user.id,
+          is_used: false,
+          expires_at: { [Op.gt]: now },
         },
       },
     );
@@ -577,12 +504,10 @@ export class AuthService {
     const codeHash = this.hashOtp(otp);
 
     const otpRow = await this.otpModel.create({
-      userId: user.id,
-      code: codeHash,
-      expiresAt: otpExpiry,
-      isVerified: false,
-      attemptCount: 0,
-      requestIp: ipAddress,
+      user_id: user.id,
+      opt_number: codeHash,
+      expires_at: otpExpiry,
+      is_used: false,
     });
 
     try {
@@ -643,64 +568,29 @@ export class AuthService {
     }
 
     const now = new Date();
-    const latestActiveOtp = await this.otpModel.findOne({
-      where: {
-        userId: user.id,
-        isVerified: false,
-        expiresAt: { [Op.gt]: now },
-      },
-      order: [['createdAt', 'DESC']],
-    });
-
-    if (!latestActiveOtp) {
-      throw new UnauthorizedException(AuthService.INVALID_OTP_MESSAGE);
-    }
-
-    if (latestActiveOtp.attemptCount >= AuthService.OTP_MAX_VERIFY_ATTEMPTS) {
-      throw new HttpException(
-        'Trop de tentatives. Demandez un nouveau code OTP.',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-
     const codeHash = this.hashOtp(otp.trim());
     const otpRow = await this.otpModel.findOne({
       where: {
-        userId: user.id,
-        code: codeHash,
-        isVerified: false,
-        expiresAt: { [Op.gt]: now },
+        user_id: user.id,
+        opt_number: codeHash,
+        is_used: false,
+        expires_at: { [Op.gt]: now },
       },
       order: [['createdAt', 'DESC']],
     });
 
     if (!otpRow) {
-      const nextAttempts = latestActiveOtp.attemptCount + 1;
-      await latestActiveOtp.update({
-        attemptCount: nextAttempts,
-        ...(nextAttempts >= AuthService.OTP_MAX_VERIFY_ATTEMPTS
-          ? { isVerified: true }
-          : {}),
-      });
-
-      if (nextAttempts >= AuthService.OTP_MAX_VERIFY_ATTEMPTS) {
-        throw new HttpException(
-          'Trop de tentatives. Demandez un nouveau code OTP.',
-          HttpStatus.TOO_MANY_REQUESTS,
-        );
-      }
-
       throw new UnauthorizedException(AuthService.INVALID_OTP_MESSAGE);
     }
 
-    await otpRow.update({ isVerified: true });
+    await otpRow.update({ is_used: true });
 
     await this.otpModel.update(
-      { isVerified: true },
+      { is_used: true },
       {
         where: {
-          userId: user.id,
-          isVerified: false,
+          user_id: user.id,
+          is_used: false,
           id: { [Op.ne]: otpRow.id },
         },
       },

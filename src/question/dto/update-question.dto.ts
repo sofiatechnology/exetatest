@@ -13,7 +13,14 @@ export class UpdateQuestionDto {
   @ApiPropertyOptional({ example: 'Quelle est la capitale du Nord-Kivu ?' })
   @IsOptional()
   @IsString()
-  text?: string;
+  question?: string;
+
+  @ApiPropertyOptional({
+    example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+  })
+  @IsOptional()
+  @IsUUID()
+  course_id?: string;
 
   @ApiPropertyOptional({
     example: ['goma', 'bukavu', 'beni'],
@@ -21,7 +28,7 @@ export class UpdateQuestionDto {
   })
   @IsOptional()
   @IsArray()
-  @ArrayMinSize(1)
+  @ArrayMinSize(2)
   @IsString({ each: true })
   response?: string[];
 
@@ -38,18 +45,5 @@ export class UpdateQuestionDto {
   @IsOptional()
   @IsInt()
   @Min(1)
-  time?: number;
-
-  @ApiPropertyOptional({ example: 1 })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  level_id?: number;
-
-  @ApiPropertyOptional({
-    example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-  })
-  @IsOptional()
-  @IsUUID()
-  modele_id?: string;
+  time_limit?: number;
 }

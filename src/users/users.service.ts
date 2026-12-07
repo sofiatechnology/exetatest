@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/sequelize';
-import { Op, Transaction, WhereOptions } from 'sequelize';
+import { Op, WhereOptions } from 'sequelize';
 import { User, UserRoleEnum } from '../models/user.model';
 import {
   AdminUserSortField,
@@ -14,7 +14,6 @@ import {
 } from './dto/admin-users-query.dto';
 import { isConfiguredAdminEmail } from '../auth/utils/admin-access.util';
 import { SectionsService } from '../sections/sections.service';
-import { findSectionMatchingLegacyLabel } from '../sections/section-legacy-match.util';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ProfileResponseDto } from './dto/profile-response.dto';
 import {
@@ -28,10 +27,10 @@ type UserAuthState = {
   avatar: string | null;
   hasSelectedSections: boolean;
   isFirstLogin: boolean;
-  section_id: string | null;
+  section_id: number | null;
   section: string | null;
   country: string | null;
-  region: string | null;
+  province: string | null;
   current_streak: number;
   longest_streak: number;
 };
@@ -39,16 +38,15 @@ type UserAuthState = {
 export type UserStreakSnapshot = {
   current_streak: number;
   longest_streak: number;
-  last_activity_date: string | null;
 };
 
 export type AdminUserSummary = {
   id: string;
   email: string;
   country: string | null;
-  region: string | null;
+  province: string | null;
   section: string | null;
-  section_id: string | null;
+  section_id: number | null;
   role: UserRoleEnum;
   current_streak: number;
   longest_streak: number;
@@ -66,13 +64,13 @@ export class UsersService {
   ) {}
 
   private resolveSectionLabel(user: User): string | null {
-    if (user.section_id) {
+    if (user.section_id != null) {
       const catalog = this.sectionsService.findById(user.section_id);
       if (catalog) {
         return catalog.title;
       }
     }
-    return user.section ?? null;
+    return null;
   }
 
   private toProfileResponse(user: User): ProfileResponseDto {
@@ -95,17 +93,6 @@ export class UsersService {
     return user;
   }
 
-  private async backfillSectionIdFromLegacyString(user: User): Promise<void> {
-    if (user.section_id || !user.section?.trim()) {
-      return;
-    }
-    const sections = this.sectionsService.getAllSections();
-    const match = findSectionMatchingLegacyLabel(user.section, sections);
-    if (match) {
-      await user.update({ section_id: match.id, section: match.title });
-    }
-  }
-
   private toUserAuthState(user: User): UserAuthState {
     const hasSelectedSections = Boolean(user.section_id);
     return {
@@ -117,7 +104,7 @@ export class UsersService {
       section_id: user.section_id ?? null,
       section: this.resolveSectionLabel(user),
       country: user.country ?? null,
-      region: user.region ?? null,
+      province: user.province ?? null,
       current_streak: user.current_streak ?? 0,
       longest_streak: user.longest_streak ?? 0,
     };
@@ -135,19 +122,6 @@ export class UsersService {
     }
 
     return offset;
-  }
-
-  private getLocalDateKey(date: Date, timezoneOffsetMinutes: number): string {
-    const localDate = new Date(
-      date.getTime() - timezoneOffsetMinutes * 60 * 1000,
-    );
-    return localDate.toISOString().slice(0, 10);
-  }
-
-  private addDays(dateKey: string, days: number): string {
-    const date = new Date(`${dateKey}T00:00:00.000Z`);
-    date.setUTCDate(date.getUTCDate() + days);
-    return date.toISOString().slice(0, 10);
   }
 
   async getUserRoles(userId: string): Promise<{ role: UserRoleEnum }[]> {
@@ -196,8 +170,6 @@ export class UsersService {
 
   async getProfileByUserId(userId: string): Promise<ProfileResponseDto> {
     const user = await this.getUserOrFail(userId);
-    await this.backfillSectionIdFromLegacyString(user);
-    await user.reload();
     return this.toProfileResponse(user);
   }
 
@@ -206,8 +178,7 @@ export class UsersService {
     data: UpdateProfileDto,
   ): Promise<Record<string, unknown>> {
     const user = await this.getUserOrFail(userId);
-    console.log(data);
-    // Filter out undefined values (allow null to clear fields)
+
     const patch = Object.fromEntries(
       Object.entries(data as Record<string, unknown>).filter(
         ([, v]) => v !== undefined,
@@ -216,27 +187,12 @@ export class UsersService {
 
     const updatePayload: Record<string, unknown> = { ...patch };
 
-    // Handle section_id specially - it requires syncing with the section label
     if (Object.prototype.hasOwnProperty.call(patch, 'section_id')) {
-      const resolved = this.sectionsService.resolveSectionIdForProfile(
-        patch.section_id,
-      );
-      updatePayload.section_id = resolved;
-      if (resolved) {
-        const sec = this.sectionsService.getSectionById(resolved);
-        updatePayload.section = sec.title;
-      } else {
-        updatePayload.section = null;
-      }
+      updatePayload.section_id =
+        this.sectionsService.resolveSectionIdForProfile(patch.section_id);
     }
 
-    // Handle other fields: country, region, section
-    // Note: 'section' should only be updated if 'section_id' is NOT being updated
-    // to avoid conflicts (section is derived from section_id)
-    if (
-      Object.prototype.hasOwnProperty.call(patch, 'country') &&
-      !Object.prototype.hasOwnProperty.call(patch, 'section_id')
-    ) {
+    if (Object.prototype.hasOwnProperty.call(patch, 'country')) {
       const raw = patch.country as string | null;
       if (raw === null) {
         updatePayload.country = null;
@@ -249,20 +205,8 @@ export class UsersService {
       }
     }
 
-    if (
-      Object.prototype.hasOwnProperty.call(patch, 'region') &&
-      !Object.prototype.hasOwnProperty.call(patch, 'section_id')
-    ) {
-      updatePayload.region = patch.region;
-    }
-
-    // Direct section update (legacy support) - only if section_id is not being updated
-    if (
-      Object.prototype.hasOwnProperty.call(patch, 'section') &&
-      !Object.prototype.hasOwnProperty.call(patch, 'section_id')
-    ) {
-      updatePayload.section = patch.section;
-      // Don't clear section_id when manually setting section
+    if (Object.prototype.hasOwnProperty.call(patch, 'province')) {
+      updatePayload.province = patch.province;
     }
 
     if (Object.keys(updatePayload).length > 0) {
@@ -270,19 +214,20 @@ export class UsersService {
       await user.reload();
     }
 
-    // Build a response containing only the fields the client requested to change.
     const resp: Record<string, unknown> = {};
     for (const k of Object.keys(patch)) {
       if (k === 'section_id') {
         resp.section_id = updatePayload.section_id ?? null;
-      } else if (k === 'section') {
-        resp.section = updatePayload.section ?? null;
+        if (updatePayload.section_id != null) {
+          resp.section = this.resolveSectionLabel(user);
+        } else {
+          resp.section = null;
+        }
       } else if (k === 'country') {
         resp.country = updatePayload.country ?? null;
-      } else if (k === 'region') {
-        resp.region = updatePayload.region ?? null;
+      } else if (k === 'province') {
+        resp.province = updatePayload.province ?? null;
       } else {
-        // fallback — include whatever was provided
         resp[k] = updatePayload[k];
       }
     }
@@ -295,76 +240,17 @@ export class UsersService {
     return {
       current_streak: user.current_streak ?? 0,
       longest_streak: user.longest_streak ?? 0,
-      last_activity_date: user.last_activity_date ?? null,
     };
   }
 
   async updateStreak(
     userId: string,
-    timezoneOffsetMinutes = 0,
+    _timezoneOffsetMinutes = 0,
   ): Promise<UserStreakSnapshot> {
-    const sequelize = this.userModel.sequelize;
-    const today = this.getLocalDateKey(new Date(), timezoneOffsetMinutes);
-
-    if (!sequelize) {
-      const user = await this.getUserOrFail(userId);
-      return this.applyStreakActivity(user, today);
-    }
-
-    return sequelize.transaction(async (transaction) => {
-      const user = await this.userModel.findByPk(userId, {
-        transaction,
-        lock: transaction.LOCK.UPDATE,
-      });
-      if (!user) {
-        throw new NotFoundException('Utilisateur introuvable');
-      }
-
-      return this.applyStreakActivity(user, today, transaction);
-    });
-  }
-
-  private async applyStreakActivity(
-    user: User,
-    today: string,
-    transaction?: Transaction,
-  ): Promise<UserStreakSnapshot> {
-    const lastActivityDate = user.last_activity_date ?? null;
-    let currentStreak = user.current_streak ?? 0;
-    let longestStreak = user.longest_streak ?? 0;
-
-    if (
-      lastActivityDate === today ||
-      (lastActivityDate && today < lastActivityDate)
-    ) {
-      return {
-        current_streak: currentStreak,
-        longest_streak: longestStreak,
-        last_activity_date: lastActivityDate,
-      };
-    }
-
-    if (lastActivityDate && today === this.addDays(lastActivityDate, 1)) {
-      currentStreak += 1;
-    } else {
-      currentStreak = 1;
-    }
-
-    longestStreak = Math.max(longestStreak, currentStreak);
-
-    await user.update(
-      {
-        current_streak: currentStreak,
-        longest_streak: longestStreak,
-        last_activity_date: today,
-      },
-      { transaction },
-    );
-
+    const user = await this.getUserOrFail(userId);
     return {
-      current_streak: currentStreak,
-      longest_streak: longestStreak,
-      last_activity_date: today,
+      current_streak: user.current_streak ?? 0,
+      longest_streak: user.longest_streak ?? 0,
     };
   }
 
@@ -383,9 +269,13 @@ export class UsersService {
 
   async setUserSections(
     userId: string,
-    sectionId: string,
+    sectionId: string | number,
   ): Promise<UserAuthState> {
-    await this.updateProfile(userId, { section_id: sectionId });
+    const normalizedSectionId =
+      typeof sectionId === 'number'
+        ? sectionId
+        : Number.parseInt(String(sectionId).trim(), 10);
+    await this.updateProfile(userId, { section_id: normalizedSectionId });
     return this.getUserAuthState(userId);
   }
 
@@ -394,8 +284,8 @@ export class UsersService {
       id: user.id,
       email: user.email,
       country: user.country,
-      region: user.region,
-      section: user.section,
+      province: user.province,
+      section: this.resolveSectionLabel(user),
       section_id: user.section_id,
       role: user.role,
       current_streak: user.current_streak,

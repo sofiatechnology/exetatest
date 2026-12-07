@@ -1,11 +1,11 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, ValidateIf } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsInt, IsOptional, IsString, ValidateIf } from 'class-validator';
 
 export type ProfileUpdateRequest = {
   country?: string;
-  region?: string;
-  section?: string;
-  section_id?: string;
+  province?: string;
+  section_id?: number;
 };
 
 /** Body for PATCH /users/me/profile — all fields optional; omit keys you do not want to change. */
@@ -20,29 +20,21 @@ export class UpdateProfileDto {
   country?: string | null;
 
   @ApiPropertyOptional({
-    example: 'GOMA',
+    example: 'Kinshasa',
     nullable: true,
   })
   @IsOptional()
   @ValidateIf((_, v) => v !== null && v !== undefined)
   @IsString()
-  region?: string | null;
+  province?: string | null;
 
   @ApiPropertyOptional({
-    example: 'LATIN-PHILO',
+    example: 1,
     nullable: true,
   })
   @IsOptional()
   @ValidateIf((_, v) => v !== null && v !== undefined)
-  @IsString()
-  section?: string | null;
-
-  @ApiPropertyOptional({
-    example: '01',
-    nullable: true,
-  })
-  @IsOptional()
-  @ValidateIf((_, v) => v !== null && v !== undefined)
-  @IsString()
-  section_id?: string | null;
+  @Type(() => Number)
+  @IsInt()
+  section_id?: number | null;
 }

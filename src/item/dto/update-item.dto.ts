@@ -1,10 +1,10 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   IsBoolean,
   IsEnum,
   IsInt,
   IsOptional,
-  IsString,
   Max,
   Min,
 } from 'class-validator';
@@ -20,11 +20,13 @@ export class UpdateItemDto {
   type?: ItemTypeEnum;
 
   @ApiPropertyOptional({
-    example: '01',
+    example: 1,
   })
   @IsOptional()
-  @IsString()
-  section_id?: string;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  section_id?: number;
 
   @ApiPropertyOptional({ example: 2024, minimum: 1900, maximum: 2100 })
   @IsOptional()

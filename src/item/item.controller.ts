@@ -140,7 +140,7 @@ export class ItemController {
         {
           id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
           type: 'sc',
-          section_id: '01',
+          section_id: 1,
           year: 2024,
           universal: false,
           created_at: '2024-06-07T12:00:00.000Z',
@@ -149,7 +149,7 @@ export class ItemController {
         {
           id: 'b2c3d4e5-f678-9012-abcd-ef1234567891',
           type: 'la',
-          section_id: '01',
+          section_id: 1,
           year: 2024,
           universal: false,
           created_at: '2024-06-07T12:00:00.000Z',
@@ -158,7 +158,7 @@ export class ItemController {
         {
           id: 'c3d4e5f6-7890-1234-abcd-ef1234567892',
           type: 'cg',
-          section_id: '01',
+          section_id: 1,
           year: 2024,
           universal: false,
           created_at: '2024-06-07T12:00:00.000Z',
@@ -167,7 +167,7 @@ export class ItemController {
         {
           id: 'd4e5f678-9012-3456-abcd-ef1234567893',
           type: 'co',
-          section_id: '01',
+          section_id: 1,
           year: 2024,
           universal: false,
           created_at: '2024-06-07T12:00:00.000Z',
@@ -190,7 +190,7 @@ export class ItemController {
     name: 'section_id',
     required: true,
     type: String,
-    example: '01',
+    example: 1,
     description: 'Section whose exam items should be used.',
   })
   @ApiQuery({

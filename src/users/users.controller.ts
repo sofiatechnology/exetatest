@@ -92,11 +92,6 @@ export class UsersController {
       properties: {
         current_streak: { type: 'number', example: 4 },
         longest_streak: { type: 'number', example: 9 },
-        last_activity_date: {
-          type: 'string',
-          nullable: true,
-          example: '2026-06-14',
-        },
       },
     },
   })

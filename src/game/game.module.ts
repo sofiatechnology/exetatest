@@ -5,7 +5,7 @@ import { GamePlayer } from '../models/game-player.model';
 import { GameSession } from '../models/game-session.model';
 import { PlayerAnswer } from '../models/player-answer.model';
 import { Question } from '../models/question.model';
-import { QuestionResponse } from '../models/question-response.model';
+import { Response } from '../models/response.model';
 import { Revision } from '../models/revision.model';
 import { RevisionQuestion } from '../models/revision-question.model';
 import { GameController } from './game.controller';
@@ -22,7 +22,7 @@ import { GameService } from './game.service';
       Revision,
       RevisionQuestion,
       Question,
-      QuestionResponse,
+      Response,
     ]),
   ],
   controllers: [GameController],

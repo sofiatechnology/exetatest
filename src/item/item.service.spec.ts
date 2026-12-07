@@ -3,8 +3,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/sequelize';
 import { Op } from 'sequelize';
 import { Item, ItemTypeEnum } from '../models/item.model';
-import { ItemCourse } from '../models/item-course.model';
-import { ItemQuestion } from '../models/item-question.model';
+import { Course } from '../models/course.model';
+import { Question } from '../models/question.model';
+import { Response } from '../models/response.model';
 import { SectionsService } from '../sections/sections.service';
 import { ItemService } from './item.service';
 
@@ -23,14 +24,14 @@ describe('ItemService complete test', () => {
       providers: [
         ItemService,
         { provide: getModelToken(Item), useValue: itemModel },
-        { provide: getModelToken(ItemCourse), useValue: {} },
+        { provide: getModelToken(Course), useValue: {} },
         { provide: SectionsService, useValue: sectionsService },
       ],
     }).compile();
 
     service = module.get<ItemService>(ItemService);
     jest.clearAllMocks();
-    sectionsService.findById.mockReturnValue({ id: '01' });
+    sectionsService.findById.mockReturnValue({ id: 1 });
   });
 
   afterEach(() => {
@@ -44,6 +45,7 @@ describe('ItemService complete test', () => {
       ItemTypeEnum.COURS_OPTIONS,
       ItemTypeEnum.LANGUES,
     ];
+    const responseCreatedAt = new Date('2024-06-07T11:00:00.000Z');
 
     for (const [index] of types.entries()) {
       itemModel.findOne.mockResolvedValueOnce({
@@ -52,15 +54,27 @@ describe('ItemService complete test', () => {
         courses: [
           {
             id: `course-${index}`,
-            course: `course ${index}`,
+            name: `course ${index}`,
             passage: null,
             questions: [
               {
                 id: `question-${index}`,
                 question: `Question ${index}`,
-                options: ['A', 'B'],
-                answer: 0,
                 createdAt: new Date('2024-06-07T12:00:00.000Z'),
+                responses: [
+                  {
+                    id: `response-a-${index}`,
+                    option_text: 'A',
+                    is_correct: true,
+                    createdAt: responseCreatedAt,
+                  },
+                  {
+                    id: `response-b-${index}`,
+                    option_text: 'B',
+                    is_correct: false,
+                    createdAt: new Date('2024-06-07T11:01:00.000Z'),
+                  },
+                ],
               },
             ],
           },
@@ -71,11 +85,11 @@ describe('ItemService complete test', () => {
     jest.spyOn(Math, 'random').mockReturnValue(0);
 
     const result = await service.getCompleteTest({
-      section_id: '01',
+      section_id: 1,
       year: 2024,
     });
 
-    expect(result.section_id).toBe('01');
+    expect(result.section_id).toBe(1);
     expect(result.categories.map(({ type }) => type)).toEqual(types);
     expect(
       result.categories.map(({ question_count }) => question_count),
@@ -93,19 +107,21 @@ describe('ItemService complete test', () => {
       1,
       expect.objectContaining({
         where: {
-          type: ItemTypeEnum.CULTURE_GENERALE,
+          category: ItemTypeEnum.CULTURE_GENERALE,
           year: 2024,
-          [Op.or]: [
-            { section_id: '01' },
-            { universal: true },
-            { is_all_sections: true },
-          ],
+          [Op.or]: [{ section_id: 1 }, { is_all_sections: true }],
         },
         include: [
           {
-            model: ItemCourse,
+            model: Course,
             required: true,
-            include: [{ model: ItemQuestion, required: true }],
+            include: [
+              {
+                model: Question,
+                required: true,
+                include: [{ model: Response, required: true }],
+              },
+            ],
           },
         ],
       }),
@@ -115,7 +131,7 @@ describe('ItemService complete test', () => {
       4,
       expect.objectContaining({
         where: {
-          type: ItemTypeEnum.LANGUES,
+          category: ItemTypeEnum.LANGUES,
           year: 2024,
         },
       }),
@@ -129,7 +145,7 @@ describe('ItemService complete test', () => {
       .mockResolvedValueOnce({ id: 'options-item' })
       .mockResolvedValueOnce({ id: 'language-item' });
 
-    await expect(service.getCompleteTest({ section_id: '01' })).rejects.toThrow(
+    await expect(service.getCompleteTest({ section_id: 1 })).rejects.toThrow(
       NotFoundException,
     );
   });

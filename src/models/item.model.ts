@@ -1,31 +1,32 @@
 import {
+  BeforeValidate,
+  BelongsTo,
   Column,
   DataType,
   Default,
-  BeforeValidate,
+  ForeignKey,
   HasMany,
   Model,
   Table,
 } from 'sequelize-typescript';
-import { ItemCourse } from './item-course.model';
 import { Course } from './course.model';
+import { Section } from './section.model';
 
-export enum ItemTypeEnum {
+export enum ItemCategoryEnum {
   CULTURE_GENERALE = 'cg',
   SCIENCES = 'sc',
   COURS_OPTIONS = 'co',
   LANGUES = 'la',
 }
 
-export const ItemCategoryEnum = ItemTypeEnum;
-export type ItemCategoryEnum = ItemTypeEnum;
+/** @deprecated Prefer ItemCategoryEnum — kept for existing DTO/import compatibility. */
+export const ItemTypeEnum = ItemCategoryEnum;
+export type ItemTypeEnum = ItemCategoryEnum;
 
 interface ItemCreationAttributes {
-  type?: ItemTypeEnum | null;
-  category?: ItemCategoryEnum | null;
-  section_id: string;
   year: number;
-  universal?: boolean;
+  category: ItemCategoryEnum;
+  section_id: number;
   is_all_sections?: boolean;
 }
 
@@ -42,35 +43,26 @@ export class Item extends Model<Item, ItemCreationAttributes> {
   declare id: string;
 
   @Column({
-    type: DataType.ENUM(...Object.values(ItemTypeEnum)),
-    allowNull: true,
-  })
-  declare type: ItemTypeEnum | null;
-
-  @Column({
-    type: DataType.ENUM(...Object.values(ItemCategoryEnum)),
-    allowNull: true,
-  })
-  declare category: ItemCategoryEnum | null;
-
-  @Column({
-    type: DataType.STRING(64),
-    allowNull: false,
-  })
-  declare section_id: string;
-
-  @Column({
     type: DataType.INTEGER,
     allowNull: false,
   })
   declare year: number;
 
-  @Default(false)
   @Column({
-    type: DataType.BOOLEAN,
+    type: DataType.ENUM(...Object.values(ItemCategoryEnum)),
     allowNull: false,
   })
-  declare universal: boolean;
+  declare category: ItemCategoryEnum;
+
+  @ForeignKey(() => Section)
+  @Column({
+    type: DataType.INTEGER,
+    allowNull: false,
+  })
+  declare section_id: number;
+
+  @BelongsTo(() => Section)
+  declare section: Section;
 
   @Default(false)
   @Column({
@@ -79,11 +71,8 @@ export class Item extends Model<Item, ItemCreationAttributes> {
   })
   declare is_all_sections: boolean;
 
-  @HasMany(() => ItemCourse)
-  declare courses: ItemCourse[];
-
   @HasMany(() => Course)
-  declare examCourses: Course[];
+  declare courses: Course[];
 
   @Column({
     type: DataType.DATE,
@@ -99,41 +88,20 @@ export class Item extends Model<Item, ItemCreationAttributes> {
   })
   declare updatedAt: Date;
 
+  /** Compatibility alias used by older API responses. */
+  get type(): ItemCategoryEnum {
+    return this.category;
+  }
+
+  /** Compatibility alias used by older API responses. */
+  get universal(): boolean {
+    return this.is_all_sections;
+  }
+
   @BeforeValidate
-  static synchronizeCategoryFields(item: Item): void {
-    if (item.isNewRecord) {
-      item.category = item.category ?? item.type ?? null;
-      item.type = item.type ?? item.category;
-      // Language (la) content is shared across every section.
-      const isLanguage =
-        item.type === ItemTypeEnum.LANGUES ||
-        item.category === ItemTypeEnum.LANGUES;
-      const isAllSections =
-        isLanguage || item.is_all_sections || item.universal;
-      item.is_all_sections = isAllSections;
-      item.universal = isAllSections;
-      return;
-    }
-
-    if (item.changed('category') && !item.changed('type')) {
-      if (item.category !== null) {
-        item.type = item.category;
-      }
-    } else if (item.changed('type') && !item.changed('category')) {
-      item.category = item.type;
-    }
-
-    const resolvedType = item.type ?? item.category;
-    if (resolvedType === ItemTypeEnum.LANGUES) {
+  static applyLanguageAllSections(item: Item): void {
+    if (item.category === ItemCategoryEnum.LANGUES) {
       item.is_all_sections = true;
-      item.universal = true;
-      return;
-    }
-
-    if (item.changed('is_all_sections') && !item.changed('universal')) {
-      item.universal = item.is_all_sections;
-    } else if (item.changed('universal') && !item.changed('is_all_sections')) {
-      item.is_all_sections = item.universal;
     }
   }
 }

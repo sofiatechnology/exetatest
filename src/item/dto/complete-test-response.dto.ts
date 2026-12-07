@@ -55,8 +55,8 @@ export class CompleteTestCategoryDto {
 }
 
 export class CompleteTestResponseDto {
-  @ApiProperty({ example: '01' })
-  section_id: string;
+  @ApiProperty({ example: 1 })
+  section_id: number;
 
   @ApiProperty({
     type: [CompleteTestCategoryDto],

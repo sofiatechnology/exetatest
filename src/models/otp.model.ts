@@ -1,28 +1,28 @@
 import {
+  BelongsTo,
   Column,
   DataType,
   Default,
+  ForeignKey,
   Model,
   Table,
-  ForeignKey,
-  BelongsTo,
 } from 'sequelize-typescript';
 import { User } from './user.model';
 
 interface OtpCreationAttributes {
-  userId: string;
-  code: string;
-  expiresAt: Date;
-  opt_number?: string | null;
+  user_id: string;
+  opt_number: string;
   is_used?: boolean;
-  isVerified?: boolean;
-  attemptCount?: number;
-  requestIp?: string | null;
+  expires_at: Date;
 }
 
+/**
+ * OPT table from the ERD (one-time password).
+ * `opt_number` stores the hashed OTP code.
+ */
 @Table({
-  tableName: 'otps',
-  timestamps: true,
+  tableName: 'opts',
+  updatedAt: false,
 })
 export class Otp extends Model<Otp, OtpCreationAttributes> {
   @Column({
@@ -37,7 +37,7 @@ export class Otp extends Model<Otp, OtpCreationAttributes> {
     type: DataType.UUID,
     allowNull: false,
   })
-  declare userId: string;
+  declare user_id: string;
 
   @BelongsTo(() => User)
   declare user: User;
@@ -46,13 +46,7 @@ export class Otp extends Model<Otp, OtpCreationAttributes> {
     type: DataType.STRING,
     allowNull: false,
   })
-  declare code: string;
-
-  @Column({
-    type: DataType.STRING,
-    allowNull: true,
-  })
-  declare opt_number: string | null;
+  declare opt_number: string;
 
   @Default(false)
   @Column({
@@ -64,29 +58,13 @@ export class Otp extends Model<Otp, OtpCreationAttributes> {
   @Column({
     type: DataType.DATE,
     allowNull: false,
+    defaultValue: DataType.NOW,
   })
-  declare expiresAt: Date;
-
-  @Default(false)
-  @Column({
-    type: DataType.BOOLEAN,
-    allowNull: false,
-  })
-  declare isVerified: boolean;
-
-  @Default(0)
-  @Column({
-    type: DataType.INTEGER,
-    allowNull: false,
-  })
-  declare attemptCount: number;
-
-  @Column({
-    type: DataType.STRING,
-    allowNull: true,
-  })
-  declare requestIp: string | null;
-
   declare createdAt: Date;
-  declare updatedAt: Date;
+
+  @Column({
+    type: DataType.DATE,
+    allowNull: false,
+  })
+  declare expires_at: Date;
 }

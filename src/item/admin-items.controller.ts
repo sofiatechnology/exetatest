@@ -1,4 +1,11 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
@@ -55,7 +62,7 @@ export class AdminItemsController {
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   @ApiForbiddenResponse({ description: 'Admin role required' })
   findBySection(
-    @Param('sectionId') sectionId: string,
+    @Param('sectionId', ParseIntPipe) sectionId: number,
     @Query() query: AdminSectionItemsQueryDto,
   ) {
     return this.itemService.findBySectionAdmin(sectionId, query);

@@ -19,12 +19,16 @@ export class UserAuthResponseDto {
   @ApiPropertyOptional({ example: 'CD', nullable: true })
   country?: string | null;
 
-  @ApiPropertyOptional({ example: 'GOMA', nullable: true })
-  region?: string | null;
+  @ApiPropertyOptional({ example: 'Kinshasa', nullable: true })
+  province?: string | null;
 
-  @ApiPropertyOptional({ example: 'LATIN-PHILO', nullable: true })
+  @ApiPropertyOptional({
+    example: 'Latin-Philo',
+    nullable: true,
+    description: 'Resolved section title from catalog',
+  })
   section?: string | null;
 
-  @ApiPropertyOptional({ example: '01', nullable: true })
-  section_id?: string | null;
+  @ApiPropertyOptional({ example: 1, nullable: true })
+  section_id?: number | null;
 }

@@ -5,17 +5,11 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { InjectModel } from '@nestjs/sequelize';
 import { createHmac } from 'crypto';
 import * as nodemailer from 'nodemailer';
 import { Transporter } from 'nodemailer';
 import { Resend } from 'resend';
 import { Webhook } from 'svix';
-import {
-  EmailSuppression,
-  EmailSuppressionReason,
-} from '../models/email-suppression.model';
-import { WebhookEvent } from '../models/webhook-event.model';
 import {
   renderInactivityReminderEmail,
   renderLoginNotificationEmail,
@@ -61,16 +55,9 @@ export class EmailService {
   private readonly resend?: Resend;
   private readonly transporter?: Transporter;
 
-  private static readonly SOFT_BOUNCE_SUPPRESS_THRESHOLD = 3;
   private static readonly DEFAULT_APP_NAME = 'EXETATEST';
 
-  constructor(
-    private configService: ConfigService,
-    @InjectModel(EmailSuppression)
-    private emailSuppressionModel: typeof EmailSuppression,
-    @InjectModel(WebhookEvent)
-    private webhookEventModel: typeof WebhookEvent,
-  ) {
+  constructor(private configService: ConfigService) {
     this.emailStrategy = this.getEmailStrategy();
 
     const resendApiKey = this.configService.get<string>('RESEND_API_KEY');
@@ -198,64 +185,12 @@ export class EmailService {
     return `${base}/api/email/unsubscribe?${params.toString()}`;
   }
 
-  async isSuppressed(email: string): Promise<boolean> {
-    const row = await this.emailSuppressionModel.findOne({
-      where: { email: email.trim().toLowerCase() },
-    });
-
-    if (!row) {
-      return false;
-    }
-
-    if (row.reason === EmailSuppressionReason.SOFT_BOUNCE) {
-      return row.softBounceCount >= EmailService.SOFT_BOUNCE_SUPPRESS_THRESHOLD;
-    }
-
-    return true;
+  async isSuppressed(_email: string): Promise<boolean> {
+    return false;
   }
 
-  async suppressEmail(
-    email: string,
-    reason: EmailSuppressionReason,
-  ): Promise<void> {
-    const normalized = email.trim().toLowerCase();
-    const existing = await this.emailSuppressionModel.findOne({
-      where: { email: normalized },
-    });
-
-    if (!existing) {
-      await this.emailSuppressionModel.create({
-        email: normalized,
-        reason,
-        softBounceCount: reason === EmailSuppressionReason.SOFT_BOUNCE ? 1 : 0,
-      });
-      return;
-    }
-
-    // Never downgrade complaint / hard bounce / unsubscribe
-    const permanentReasons = [
-      EmailSuppressionReason.HARD_BOUNCE,
-      EmailSuppressionReason.COMPLAINT,
-      EmailSuppressionReason.UNSUBSCRIBE,
-    ];
-
-    if (permanentReasons.includes(existing.reason)) {
-      return;
-    }
-
-    if (reason === EmailSuppressionReason.SOFT_BOUNCE) {
-      const next = existing.softBounceCount + 1;
-      await existing.update({
-        softBounceCount: next,
-        reason:
-          next >= EmailService.SOFT_BOUNCE_SUPPRESS_THRESHOLD
-            ? EmailSuppressionReason.SOFT_BOUNCE
-            : existing.reason,
-      });
-      return;
-    }
-
-    await existing.update({ reason });
+  async suppressEmail(_email: string, _reason: string): Promise<void> {
+    // Suppression list persistence removed with ERD alignment.
   }
 
   async unsubscribe(
@@ -272,7 +207,7 @@ export class EmailService {
       throw new UnauthorizedException('Lien de désinscription invalide');
     }
 
-    await this.suppressEmail(normalized, EmailSuppressionReason.UNSUBSCRIBE);
+    await this.suppressEmail(normalized, 'unsubscribe');
 
     return {
       data: { email: normalized },
@@ -615,36 +550,12 @@ export class EmailService {
       throw new UnauthorizedException('Signature webhook invalide');
     }
 
-    const eventId = svixId;
     const eventType = payload.type ?? 'unknown';
-
-    const alreadyProcessed = await this.webhookEventModel.findOne({
-      where: { eventId },
-    });
-    if (alreadyProcessed) {
-      return { received: true };
-    }
-
     const recipients = this.extractRecipientEmails(payload.data);
 
-    if (eventType === 'email.bounced') {
-      for (const email of recipients) {
-        await this.suppressEmail(email, EmailSuppressionReason.HARD_BOUNCE);
-      }
-    } else if (eventType === 'email.complained') {
-      for (const email of recipients) {
-        await this.suppressEmail(email, EmailSuppressionReason.COMPLAINT);
-      }
-    } else if (eventType === 'email.delivery_delayed') {
-      for (const email of recipients) {
-        await this.suppressEmail(email, EmailSuppressionReason.SOFT_BOUNCE);
-      }
-    }
-
-    await this.webhookEventModel.create({
-      eventId,
-      eventType,
-    });
+    this.logger.debug(
+      `Resend webhook ${eventType} (${svixId}) for ${recipients.length} recipient(s)`,
+    );
 
     return { received: true };
   }

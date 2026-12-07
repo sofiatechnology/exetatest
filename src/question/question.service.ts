@@ -3,11 +3,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/sequelize';
-import { FindOptions, WhereOptions } from 'sequelize';
-import { Level } from '../models/level.model';
-import { Modele } from '../models/modele.model';
+import { InjectConnection, InjectModel } from '@nestjs/sequelize';
+import { Sequelize, Transaction, WhereOptions } from 'sequelize';
+import { Course } from '../models/course.model';
 import { Question } from '../models/question.model';
+import { Response } from '../models/response.model';
 import { CreateQuestionDto } from './dto/create-question.dto';
 import { UpdateQuestionDto } from './dto/update-question.dto';
 import { QuestionQueryDto } from './dto/question-query.dto';
@@ -18,34 +18,39 @@ export class QuestionService {
   constructor(
     @InjectModel(Question)
     private readonly questionModel: typeof Question,
-    @InjectModel(Level)
-    private readonly levelModel: typeof Level,
-    @InjectModel(Modele)
-    private readonly modeleModel: typeof Modele,
+    @InjectModel(Response)
+    private readonly responseModel: typeof Response,
+    @InjectModel(Course)
+    private readonly courseModel: typeof Course,
+    @InjectConnection()
+    private readonly sequelize: Sequelize,
   ) {}
 
   private toResponse(question: Question): QuestionResponseDto {
+    const responses = [...(question.responses ?? [])].sort((a, b) =>
+      a.createdAt.getTime() === b.createdAt.getTime()
+        ? a.id.localeCompare(b.id)
+        : a.createdAt.getTime() - b.createdAt.getTime(),
+    );
+    const options = responses.map((row) => row.option_text);
+    const correctIndex = responses.findIndex((row) => row.is_correct);
+
     return {
       id: question.id,
-      text: question.text,
       question: question.question,
       course_id: question.course_id,
-      response: question.response,
-      correct_answer: question.correct_answer,
-      time: question.time,
+      options,
+      correct_answer: correctIndex >= 0 ? correctIndex : null,
       time_limit: question.time_limit,
-      level_id: question.level_id,
-      modele_id: question.modele_id,
       created_at: question.createdAt,
-      updated_at: question.updatedAt,
     };
   }
 
-  private normalizeResponse(response: string[]): string[] {
-    const normalized = response.map((item) => item.trim()).filter(Boolean);
-    if (normalized.length === 0) {
+  private normalizeOptions(options: string[]): string[] {
+    const normalized = options.map((item) => item.trim()).filter(Boolean);
+    if (normalized.length < 2) {
       throw new BadRequestException(
-        'response doit contenir au moins une option',
+        'response doit contenir au moins 2 options',
       );
     }
     return normalized;
@@ -53,56 +58,83 @@ export class QuestionService {
 
   private validateCorrectAnswer(
     correctAnswer: number,
-    response: string[],
+    options: string[],
   ): void {
-    if (correctAnswer < 0 || correctAnswer >= response.length) {
+    if (correctAnswer < 0 || correctAnswer >= options.length) {
       throw new BadRequestException(
         'correct_answer doit être un index valide dans response',
       );
     }
   }
 
-  private async ensureLevelExists(levelId: number): Promise<void> {
-    const level = await this.levelModel.findByPk(levelId);
-    if (!level) {
-      throw new BadRequestException('Niveau introuvable');
-    }
-  }
-
-  private async ensureModeleExists(modeleId: string): Promise<void> {
-    const modele = await this.modeleModel.findByPk(modeleId);
-    if (!modele) {
-      throw new BadRequestException('Modele introuvable');
+  private async ensureCourseExists(courseId: string): Promise<void> {
+    const course = await this.courseModel.findByPk(courseId);
+    if (!course) {
+      throw new BadRequestException('Cours introuvable');
     }
   }
 
   private async getQuestionOrFail(id: string): Promise<Question> {
-    const question = await this.questionModel.findByPk(id);
+    const question = await this.questionModel.findByPk(id, {
+      include: [{ model: Response }],
+    });
     if (!question) {
       throw new NotFoundException('Question introuvable');
     }
     return question;
   }
 
-  async create(dto: CreateQuestionDto): Promise<QuestionResponseDto> {
-    const text = dto.text.trim();
-    if (!text) {
-      throw new BadRequestException('text est requis');
-    }
-    const response = this.normalizeResponse(dto.response);
-    this.validateCorrectAnswer(dto.correct_answer, response);
-    await this.ensureLevelExists(dto.level_id);
-    await this.ensureModeleExists(dto.modele_id);
-
-    const question = await this.questionModel.create({
-      text,
-      response,
-      correct_answer: dto.correct_answer,
-      time: dto.time,
-      level_id: dto.level_id,
-      modele_id: dto.modele_id,
+  private async replaceResponses(
+    questionId: string,
+    questionText: string,
+    options: string[],
+    correctAnswer: number,
+    transaction: Transaction,
+  ): Promise<void> {
+    await this.responseModel.destroy({
+      where: { question_id: questionId },
+      transaction,
     });
-    return this.toResponse(question);
+    await this.responseModel.bulkCreate(
+      options.map((option_text, index) => ({
+        question_id: questionId,
+        question: questionText,
+        option_text,
+        is_correct: index === correctAnswer,
+      })),
+      { transaction },
+    );
+  }
+
+  async create(dto: CreateQuestionDto): Promise<QuestionResponseDto> {
+    const text = dto.question.trim();
+    if (!text) {
+      throw new BadRequestException('question est requis');
+    }
+    await this.ensureCourseExists(dto.course_id);
+    const options = this.normalizeOptions(dto.response);
+    this.validateCorrectAnswer(dto.correct_answer, options);
+
+    const createdId = await this.sequelize.transaction(async (transaction) => {
+      const question = await this.questionModel.create(
+        {
+          course_id: dto.course_id,
+          question: text,
+          time_limit: dto.time_limit ?? null,
+        },
+        { transaction },
+      );
+      await this.replaceResponses(
+        question.id,
+        text,
+        options,
+        dto.correct_answer,
+        transaction,
+      );
+      return question.id;
+    });
+
+    return this.toResponse(await this.getQuestionOrFail(createdId));
   }
 
   async findAll(query: QuestionQueryDto): Promise<{
@@ -115,21 +147,18 @@ export class QuestionService {
     const limit = query.limit ?? 20;
     const offset = (page - 1) * limit;
     const where: WhereOptions<Question> = {};
-    if (query.level_id !== undefined) {
-      where.level_id = query.level_id;
-    }
-    if (query.modele_id !== undefined) {
-      where.modele_id = query.modele_id;
+    if (query.course_id !== undefined) {
+      where.course_id = query.course_id;
     }
 
-    const options: FindOptions<Question> = {
+    const { rows, count } = await this.questionModel.findAndCountAll({
       where,
+      include: [{ model: Response }],
       order: [['createdAt', 'DESC']],
       limit,
       offset,
-    };
-
-    const { rows, count } = await this.questionModel.findAndCountAll(options);
+      subQuery: false,
+    });
     return {
       data: rows.map((row) => this.toResponse(row)),
       total: count,
@@ -148,45 +177,46 @@ export class QuestionService {
   ): Promise<QuestionResponseDto> {
     const question = await this.getQuestionOrFail(id);
 
-    if (dto.text !== undefined) {
-      const text = dto.text.trim();
+    if (dto.course_id !== undefined) {
+      await this.ensureCourseExists(dto.course_id);
+      question.course_id = dto.course_id;
+    }
+    if (dto.question !== undefined) {
+      const text = dto.question.trim();
       if (!text) {
-        throw new BadRequestException('text est requis');
+        throw new BadRequestException('question est requis');
       }
-      question.text = text;
+      question.question = text;
+    }
+    if (dto.time_limit !== undefined) {
+      question.time_limit = dto.time_limit;
     }
 
-    if (dto.response !== undefined) {
-      question.response = this.normalizeResponse(dto.response);
-    }
+    await this.sequelize.transaction(async (transaction) => {
+      await question.save({ transaction });
 
-    if (dto.correct_answer !== undefined) {
-      question.correct_answer = dto.correct_answer;
-    }
+      if (dto.response !== undefined || dto.correct_answer !== undefined) {
+        const current = this.toResponse(question);
+        const options =
+          dto.response !== undefined
+            ? this.normalizeOptions(dto.response)
+            : current.options;
+        const correctAnswer =
+          dto.correct_answer !== undefined
+            ? dto.correct_answer
+            : (current.correct_answer ?? 0);
+        this.validateCorrectAnswer(correctAnswer, options);
+        await this.replaceResponses(
+          question.id,
+          question.question,
+          options,
+          correctAnswer,
+          transaction,
+        );
+      }
+    });
 
-    if (question.correct_answer === null || question.response === null) {
-      throw new BadRequestException(
-        'Question does not contain legacy response options',
-      );
-    }
-    this.validateCorrectAnswer(question.correct_answer, question.response);
-
-    if (dto.time !== undefined) {
-      question.time = dto.time;
-    }
-
-    if (dto.level_id !== undefined) {
-      await this.ensureLevelExists(dto.level_id);
-      question.level_id = dto.level_id;
-    }
-
-    if (dto.modele_id !== undefined) {
-      await this.ensureModeleExists(dto.modele_id);
-      question.modele_id = dto.modele_id;
-    }
-
-    await question.save();
-    return this.toResponse(question);
+    return this.toResponse(await this.getQuestionOrFail(id));
   }
 
   async remove(id: string): Promise<void> {

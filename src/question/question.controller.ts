@@ -57,7 +57,7 @@ export class QuestionController {
   @Get()
   @ApiOperation({
     summary: 'List questions',
-    description: 'Public. Optional filters: level_id, modele_id.',
+    description: 'Public. Optional filter: course_id.',
   })
   @ApiOkResponse({
     description: 'Questions returned successfully',

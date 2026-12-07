@@ -14,8 +14,6 @@ describe('AuthController Google OAuth', () => {
     verifyGoogleOAuthState: jest.fn(),
     authenticateGoogleCode: jest.fn(),
     authenticateGoogleIdToken: jest.fn(),
-    refreshSession: jest.fn(),
-    logoutRefreshToken: jest.fn(),
     getSessionUserState: jest.fn(),
   };
   beforeEach(async () => {
@@ -113,37 +111,30 @@ describe('AuthController Google OAuth', () => {
 
   it('passes the supplied ID token to direct Google sign-in', async () => {
     authService.authenticateGoogleIdToken.mockResolvedValue({
+      access_token: 'app-token',
       user: { id: 'user-id' },
-      tokens: { accessToken: 'app-token' },
     });
+    const request = {
+      ip: '127.0.0.1',
+      socket: { remoteAddress: '127.0.0.1' },
+    } as Request;
 
     await expect(
-      controller.googleSignIn({
-        idToken: 'google-id-token',
-        platform: 'ios',
-      }),
+      controller.googleSignIn(
+        {
+          idToken: 'google-id-token',
+          platform: 'ios',
+        },
+        request,
+      ),
     ).resolves.toEqual({
+      access_token: 'app-token',
       user: { id: 'user-id' },
-      tokens: { accessToken: 'app-token' },
     });
     expect(authService.authenticateGoogleIdToken).toHaveBeenCalledWith(
       'google-id-token',
       'ios',
-    );
-  });
-
-  it('rotates a refresh token through the auth service', async () => {
-    authService.refreshSession.mockResolvedValue({
-      tokens: { accessToken: 'new-access-token' },
-    });
-
-    await expect(
-      controller.refresh({ refreshToken: 'old-refresh-token' }),
-    ).resolves.toEqual({
-      tokens: { accessToken: 'new-access-token' },
-    });
-    expect(authService.refreshSession).toHaveBeenCalledWith(
-      'old-refresh-token',
+      '127.0.0.1',
     );
   });
 
@@ -164,13 +155,7 @@ describe('AuthController Google OAuth', () => {
     });
   });
 
-  it('revokes the submitted refresh token when logging out', async () => {
-    authService.logoutRefreshToken.mockResolvedValue({ success: true });
-
-    await controller.logout({ refreshToken: 'app-refresh-token' });
-
-    expect(authService.logoutRefreshToken).toHaveBeenCalledWith(
-      'app-refresh-token',
-    );
+  it('acknowledges logout without server-side token storage', () => {
+    expect(controller.logout()).toEqual({ success: true });
   });
 });

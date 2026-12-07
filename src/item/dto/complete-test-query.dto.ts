@@ -1,22 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import {
-  IsInt,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  Max,
-  Min,
-} from 'class-validator';
+import { IsInt, IsOptional, Max, Min } from 'class-validator';
 
 export class CompleteTestQueryDto {
   @ApiProperty({
-    example: '01',
+    example: 1,
     description: 'Section identifier used to select the complete test.',
   })
-  @IsString()
-  @IsNotEmpty()
-  section_id: string;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  section_id: number;
 
   @ApiPropertyOptional({
     example: 2024,
