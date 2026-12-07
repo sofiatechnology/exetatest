@@ -25,6 +25,7 @@ async function main() {
     '002-live-games.sql',
     '003-auth-sync.sql',
     '004-model-parity.sql',
+    '005-language-all-sections.sql',
   ];
 
   for (const migration of migrations) {

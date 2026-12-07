@@ -80,7 +80,8 @@ async function main() {
             type: ITEM_TYPE[item.type],
             section_id: SECTION_ID,
             year: year.year,
-            universal: false,
+            // Language (la) items are shared across all sections.
+            universal: item.type === 'la',
           },
           { transaction },
         );

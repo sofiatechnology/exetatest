@@ -35,10 +35,16 @@ reset script against a database whose data must be retained.
 
 `items.type`/`items.universal` and the requested
 `items.category`/`items.is_all_sections` are kept synchronized when items are
-created or updated through Sequelize. The legacy `type` column is nullable for
-items created using `category`. `courses.section_id` and the former
-`question` fields (`text`, `response`, `correct_answer`, `time`, `level_id`, and
-`modele_id`) remain nullable for existing API compatibility.
+created or updated through Sequelize. Language (`la`) items are always
+`universal` / `is_all_sections` and are served for every section. The legacy
+`type` column is nullable for items created using `category`.
+`courses.section_id` and the former `question` fields (`text`, `response`,
+`correct_answer`, `time`, `level_id`, and `modele_id`) remain nullable for
+existing API compatibility.
+
+Existing databases should also apply `scripts/migrations/005-language-all-sections.sql`
+(included in `npm run db:migrate`) so previously seeded language items are
+marked as all-sections.
 
 Section IDs remain strings because existing users, items, and courses reference
 the seeded section codes. Changing them to integers requires a separate data

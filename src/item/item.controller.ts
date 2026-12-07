@@ -67,7 +67,7 @@ export class ItemController {
   @ApiOperation({
     summary: 'List items',
     description:
-      'Public. Returns paginated quiz items without login. Optional filters: type, section_id, year, universal.',
+      'Public. Returns paginated quiz items without login. Optional filters: type, section_id, year, universal. Language (la) items are shared across all sections — a section_id filter still returns them.',
   })
   @ApiOkResponse({
     description: 'Items returned successfully',
@@ -94,7 +94,7 @@ export class ItemController {
   @ApiOperation({
     summary: 'Get random item',
     description:
-      'Public. Returns a random quiz item based on type and section_id filters.',
+      'Public. Returns a random quiz item based on type and section_id filters. Language (la) ignores section_id and is available for every section.',
   })
   @ApiOkResponse({
     description: 'Random item returned successfully',
@@ -108,7 +108,7 @@ export class ItemController {
   @ApiOperation({
     summary: 'Get random item for each type',
     description:
-      'Public. Returns one random item for each type (sc, la, cg, co) in the requested section. Optionally include only selected response fields.',
+      'Public. Returns one random item for each type (sc, la, cg, co). Non-language types are scoped to the section (plus universal items). Language (la) is shared across all sections. Optionally include only selected response fields.',
   })
   @ApiQuery({
     name: 'fields',
@@ -184,7 +184,7 @@ export class ItemController {
   @ApiOperation({
     summary: 'Generate a complete test',
     description:
-      'Public. Selects one random, question-complete item for each exam category in the section. Categories are ordered for client-side progression. Questions include shuffled options but never reveal the correct answer.',
+      'Public. Selects one random, question-complete item for each exam category. cg/sc/co are section-scoped (plus universal items); la (langues) is shared across all sections. Categories are ordered for client-side progression. Questions include shuffled options but never reveal the correct answer.',
   })
   @ApiQuery({
     name: 'section_id',

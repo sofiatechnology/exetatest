@@ -86,14 +86,44 @@ export class ItemService {
     return item;
   }
 
+  /**
+   * Language (la) items are shared across every section.
+   * Other types stay section-scoped, while universal / is_all_sections
+   * items remain visible for any section filter.
+   */
+  private buildSectionScope(
+    sectionId: string,
+    type?: ItemTypeEnum,
+  ): WhereOptions<Item> {
+    if (type === ItemTypeEnum.LANGUES) {
+      return {};
+    }
+
+    if (type !== undefined) {
+      return {
+        [Op.or]: [
+          { section_id: sectionId },
+          { universal: true },
+          { is_all_sections: true },
+        ],
+      };
+    }
+
+    return {
+      [Op.or]: [
+        { section_id: sectionId },
+        { type: ItemTypeEnum.LANGUES },
+        { universal: true },
+        { is_all_sections: true },
+      ],
+    };
+  }
+
   private buildWhereClause(query: ItemQueryDto): WhereOptions<Item> {
     const where: WhereOptions<Item> = {};
 
     if (query.type !== undefined) {
       where.type = query.type;
-    }
-    if (query.section_id !== undefined) {
-      where.section_id = query.section_id.trim();
     }
     if (query.year !== undefined) {
       where.year = query.year;
@@ -101,17 +131,41 @@ export class ItemService {
     if (query.universal !== undefined) {
       where.universal = query.universal;
     }
+    if (query.section_id !== undefined) {
+      Object.assign(
+        where,
+        this.buildSectionScope(query.section_id.trim(), query.type),
+      );
+    }
 
+    return where;
+  }
+
+  private buildTypedSectionWhere(
+    sectionId: string,
+    type: ItemTypeEnum,
+    year?: number,
+  ): WhereOptions<Item> {
+    const where: WhereOptions<Item> = {
+      type,
+      ...this.buildSectionScope(sectionId, type),
+    };
+    if (year !== undefined) {
+      where.year = year;
+    }
     return where;
   }
 
   async create(dto: CreateItemDto): Promise<ItemResponseDto> {
     const section_id = this.validateSectionId(dto.section_id);
+    const isLanguage = dto.type === ItemTypeEnum.LANGUES;
     const item = await this.itemModel.create({
       type: dto.type,
       section_id,
       year: dto.year,
-      universal: dto.universal ?? false,
+      // Language items are always available for every section.
+      universal: isLanguage ? true : (dto.universal ?? false),
+      is_all_sections: isLanguage ? true : (dto.universal ?? false),
     });
     return this.toResponse(item);
   }
@@ -180,7 +234,7 @@ export class ItemService {
     const items = await Promise.all(
       types.map(async (type) => {
         const item = await this.itemModel.findOne({
-          where: { section_id, type },
+          where: this.buildTypedSectionWhere(section_id, type),
           order: [fn('RANDOM')],
         });
         if (!item) {
@@ -239,10 +293,7 @@ export class ItemService {
     const section_id = this.validateSectionId(query.section_id);
     const categories = await Promise.all(
       COMPLETE_TEST_CATEGORIES.map(async ({ type, label }) => {
-        const where: WhereOptions<Item> = { section_id, type };
-        if (query.year !== undefined) {
-          where.year = query.year;
-        }
+        const where = this.buildTypedSectionWhere(section_id, type, query.year);
 
         const item = await this.itemModel.findOne({
           where,
@@ -342,6 +393,11 @@ export class ItemService {
       updates.universal = dto.universal;
     }
 
+    const nextType = updates.type ?? item.type;
+    if (nextType === ItemTypeEnum.LANGUES) {
+      updates.universal = true;
+    }
+
     if (Object.keys(updates).length === 0) {
       throw new BadRequestException('Aucun champ à mettre à jour');
     }
@@ -379,14 +435,19 @@ export class ItemService {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const offset = (page - 1) * limit;
-    const where: WhereOptions<Item> = { section_id: sectionId.trim() };
+    const filters: WhereOptions<Item>[] = [
+      this.buildSectionScope(sectionId.trim()),
+    ];
 
     if (query.universal !== undefined) {
-      where.universal = query.universal;
+      filters.push({ universal: query.universal });
     }
     if (query.year !== undefined) {
-      where.year = query.year;
+      filters.push({ year: query.year });
     }
+
+    const where: WhereOptions<Item> =
+      filters.length === 1 ? filters[0] : { [Op.and]: filters };
 
     const { rows, count } = await this.itemModel.findAndCountAll({
       where,

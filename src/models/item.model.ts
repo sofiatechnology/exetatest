@@ -104,7 +104,12 @@ export class Item extends Model<Item, ItemCreationAttributes> {
     if (item.isNewRecord) {
       item.category = item.category ?? item.type ?? null;
       item.type = item.type ?? item.category;
-      const isAllSections = item.is_all_sections || item.universal;
+      // Language (la) content is shared across every section.
+      const isLanguage =
+        item.type === ItemTypeEnum.LANGUES ||
+        item.category === ItemTypeEnum.LANGUES;
+      const isAllSections =
+        isLanguage || item.is_all_sections || item.universal;
       item.is_all_sections = isAllSections;
       item.universal = isAllSections;
       return;
@@ -116,6 +121,13 @@ export class Item extends Model<Item, ItemCreationAttributes> {
       }
     } else if (item.changed('type') && !item.changed('category')) {
       item.category = item.type;
+    }
+
+    const resolvedType = item.type ?? item.category;
+    if (resolvedType === ItemTypeEnum.LANGUES) {
+      item.is_all_sections = true;
+      item.universal = true;
+      return;
     }
 
     if (item.changed('is_all_sections') && !item.changed('universal')) {

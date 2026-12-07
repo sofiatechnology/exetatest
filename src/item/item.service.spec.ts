@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/sequelize';
+import { Op } from 'sequelize';
 import { Item, ItemTypeEnum } from '../models/item.model';
 import { ItemCourse } from '../models/item-course.model';
 import { ItemQuestion } from '../models/item-question.model';
@@ -92,9 +93,13 @@ describe('ItemService complete test', () => {
       1,
       expect.objectContaining({
         where: {
-          section_id: '01',
           type: ItemTypeEnum.CULTURE_GENERALE,
           year: 2024,
+          [Op.or]: [
+            { section_id: '01' },
+            { universal: true },
+            { is_all_sections: true },
+          ],
         },
         include: [
           {
@@ -103,6 +108,16 @@ describe('ItemService complete test', () => {
             include: [{ model: ItemQuestion, required: true }],
           },
         ],
+      }),
+    );
+    // Language (la) is shared across every section — no section_id filter.
+    expect(itemModel.findOne).toHaveBeenNthCalledWith(
+      4,
+      expect.objectContaining({
+        where: {
+          type: ItemTypeEnum.LANGUES,
+          year: 2024,
+        },
       }),
     );
   });

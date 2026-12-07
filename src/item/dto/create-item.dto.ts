@@ -34,7 +34,12 @@ export class CreateItemDto {
   @Max(2100)
   year: number;
 
-  @ApiPropertyOptional({ example: false, default: false })
+  @ApiPropertyOptional({
+    example: false,
+    default: false,
+    description:
+      'When true, the item is available for every section. Language (la) items are always treated as universal.',
+  })
   @IsOptional()
   @IsBoolean()
   universal?: boolean;

@@ -219,7 +219,7 @@ export class UsersService {
     // Handle section_id specially - it requires syncing with the section label
     if (Object.prototype.hasOwnProperty.call(patch, 'section_id')) {
       const resolved = this.sectionsService.resolveSectionIdForProfile(
-        patch.section_id as string | null,
+        patch.section_id,
       );
       updatePayload.section_id = resolved;
       if (resolved) {
