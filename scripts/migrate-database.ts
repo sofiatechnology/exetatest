@@ -22,8 +22,11 @@ async function main() {
 
   await sequelize.authenticate();
 
-  // Fresh ERD baseline only. For existing DBs, prefer reset + 001.
-  const migrations = ['001-initial-schema.sql'];
+  // 001 is for fresh DBs. 002+ are safe ALTER migrations for existing DBs.
+  const migrations = [
+    '001-initial-schema.sql',
+    '002-courses-author.sql',
+  ];
 
   for (const migration of migrations) {
     const migrationPath = join(__dirname, 'migrations', migration);

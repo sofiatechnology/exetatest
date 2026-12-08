@@ -112,17 +112,21 @@ export async function runSectionSeed(sectionId: number, years: SeedYear[]) {
             {
               name: course.course,
               item_id: created.id,
+              title: course.title ?? null,
               passage: course.passage,
+              author: course.author ?? null,
             },
             { transaction },
           );
           courseCount += 1;
 
           for (const question of course.questions) {
+            const questionText = question.question;
             const questionRow = await Question.create(
               {
-                question: question.question,
+                question: questionText,
                 course_id: courseRow.id,
+                time_limit: question.time_limit ?? null,
               },
               { transaction },
             );
@@ -131,6 +135,7 @@ export async function runSectionSeed(sectionId: number, years: SeedYear[]) {
             await Response.bulkCreate(
               question.options.map((option_text, index) => ({
                 question_id: questionRow.id,
+                question: questionText,
                 option_text,
                 is_correct: index === question.answer,
               })),
