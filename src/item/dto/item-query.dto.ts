@@ -8,6 +8,7 @@ import {
   Max,
   Min,
 } from 'class-validator';
+import { parseSectionIdInput } from '../../common/parse-section-id';
 import { ItemTypeEnum } from '../../models/item.model';
 
 export class ItemQueryDto {
@@ -16,13 +17,12 @@ export class ItemQueryDto {
   @IsEnum(ItemTypeEnum)
   type?: ItemTypeEnum;
 
-  @ApiPropertyOptional({ example: 1 })
+  @ApiPropertyOptional({
+    example: 2,
+    description: 'Numeric section id (accepts 2 or legacy "02")',
+  })
   @IsOptional()
-  @Transform(({ value }) =>
-    value === '' || value === undefined || value === null
-      ? undefined
-      : Number(value),
-  )
+  @Transform(({ value }) => parseSectionIdInput(value))
   @IsInt()
   @Min(1)
   section_id?: number;

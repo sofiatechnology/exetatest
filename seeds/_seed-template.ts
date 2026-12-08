@@ -5,6 +5,8 @@ import { Item, ItemCategoryEnum } from '../src/models/item.model';
 import { Course } from '../src/models/course.model';
 import { Question } from '../src/models/question.model';
 import { Response } from '../src/models/response.model';
+import { Section } from '../src/models/section.model';
+import { User } from '../src/models/user.model';
 import type { SeedYear } from './seed-types';
 
 // SECTION_ID numeric constant per folder, e.g. 2 for scientifique ('02').
@@ -24,7 +26,7 @@ export async function runSectionSeed(sectionId: number, years: SeedYear[]) {
     username: process.env.DB_USER,
     password: process.env.DB_PASS,
     database: process.env.DB_NAME,
-    models: [Item, Course, Question, Response],
+    models: [User, Section, Item, Course, Question, Response],
     logging: false,
     dialectOptions: {
       ssl: {

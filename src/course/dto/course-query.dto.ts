@@ -1,18 +1,15 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import { parseSectionIdInput } from '../../common/parse-section-id';
 
 export class CourseQueryDto {
   @ApiPropertyOptional({
     example: 2,
-    description: 'Filter by item section id (joins parent item)',
+    description: 'Filter by item section id (accepts 2 or legacy "02")',
   })
   @IsOptional()
-  @Transform(({ value }) =>
-    value === '' || value === undefined || value === null
-      ? undefined
-      : Number(value),
-  )
+  @Transform(({ value }) => parseSectionIdInput(value))
   @IsInt()
   @Min(1)
   section_id?: number;

@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsEnum,
@@ -8,6 +8,7 @@ import {
   Max,
   Min,
 } from 'class-validator';
+import { parseSectionIdInput } from '../../common/parse-section-id';
 import { ItemTypeEnum } from '../../models/item.model';
 
 export class UpdateItemDto {
@@ -21,9 +22,10 @@ export class UpdateItemDto {
 
   @ApiPropertyOptional({
     example: 1,
+    description: 'Numeric section id (accepts 1 or legacy "01")',
   })
   @IsOptional()
-  @Type(() => Number)
+  @Transform(({ value }) => parseSectionIdInput(value))
   @IsInt()
   @Min(1)
   section_id?: number;

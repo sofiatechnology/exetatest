@@ -2,37 +2,27 @@ import 'dotenv/config';
 import { Sequelize } from 'sequelize-typescript';
 import { Section } from '../src/models/section.model';
 
-const SEED_SECTIONS_SQL = `
-  CREATE TABLE IF NOT EXISTS "sections" (
-    "id" VARCHAR(64) PRIMARY KEY,
-    "name" VARCHAR(255) NOT NULL,
-    "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    "updatedAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
-  );
-
-  INSERT INTO "sections" ("id", "name", "createdAt", "updatedAt") VALUES
-    ('01', 'LATIN – PHILO', NOW(), NOW()),
-    ('02', 'SCIENTIFIQUE', NOW(), NOW()),
-    ('03', 'COMMERCIALE ET GESTION', NOW(), NOW()),
-    ('04', 'ELECTRICITE', NOW(), NOW()),
-    ('05', 'MECANIQUE', NOW(), NOW()),
-    ('06', 'ELECTRONIQUE', NOW(), NOW()),
-    ('07', 'CONSTRUCTION', NOW(), NOW()),
-    ('08', 'COUPE COUTURE', NOW(), NOW()),
-    ('09', 'HOTELLERIE ET RESTAURATION', NOW(), NOW()),
-    ('10', 'TOURISME', NOW(), NOW()),
-    ('11', 'HOTESSE D''ACCUEIL', NOW(), NOW()),
-    ('12', 'AGRICULTURE', NOW(), NOW()),
-    ('13', 'VETERINAIRE', NOW(), NOW()),
-    ('14', 'AGRONOMIE', NOW(), NOW()),
-    ('15', 'PECHE ET NAVIGATION', NOW(), NOW()),
-    ('16', 'PEDAGOGIE', NOW(), NOW()),
-    ('17', 'NUTRITION', NOW(), NOW()),
-    ('18', 'TECHNIQUE SOCIALE', NOW(), NOW())
-  ON CONFLICT ("id") DO UPDATE SET
-    "name" = EXCLUDED."name",
-    "updatedAt" = NOW();
-`;
+/** Integer section catalog — aligned with scripts/migrations/001-initial-schema.sql */
+const SECTIONS: Array<{ id: number; name: string }> = [
+  { id: 1, name: 'LATIN – PHILO' },
+  { id: 2, name: 'SCIENTIFIQUE' },
+  { id: 3, name: 'COMMERCIALE ET GESTION' },
+  { id: 4, name: 'ELECTRICITE' },
+  { id: 5, name: 'MECANIQUE' },
+  { id: 6, name: 'ELECTRONIQUE' },
+  { id: 7, name: 'CONSTRUCTION' },
+  { id: 8, name: 'COUPE COUTURE' },
+  { id: 9, name: 'HOTELLERIE ET RESTAURATION' },
+  { id: 10, name: 'TOURISME' },
+  { id: 11, name: "HOTESSE D'ACCUEIL" },
+  { id: 12, name: 'AGRICULTURE' },
+  { id: 13, name: 'VETERINAIRE' },
+  { id: 14, name: 'AGRONOMIE' },
+  { id: 15, name: 'PECHE ET NAVIGATION' },
+  { id: 16, name: 'PEDAGOGIE' },
+  { id: 17, name: 'NUTRITION' },
+  { id: 18, name: 'TECHNIQUE SOCIALE' },
+];
 
 async function main() {
   const sequelize = new Sequelize({
@@ -54,10 +44,20 @@ async function main() {
 
   await sequelize.authenticate();
 
-  await sequelize.query(SEED_SECTIONS_SQL);
+  for (const section of SECTIONS) {
+    const existing = await Section.findByPk(section.id);
+    if (existing) {
+      if (existing.name !== section.name) {
+        existing.name = section.name;
+        await existing.save();
+      }
+    } else {
+      await Section.create(section);
+    }
+  }
 
   const count = await Section.count();
-  console.log(`Sections table ready with ${count} rows.`);
+  console.log(`Sections table ready with ${count} rows (integer ids 1–18).`);
   await sequelize.close();
 }
 

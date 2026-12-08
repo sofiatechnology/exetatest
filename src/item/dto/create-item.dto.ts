@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsEnum,
@@ -8,6 +8,7 @@ import {
   Max,
   Min,
 } from 'class-validator';
+import { parseSectionIdInput } from '../../common/parse-section-id';
 import { ItemTypeEnum } from '../../models/item.model';
 
 export class CreateItemDto {
@@ -22,14 +23,16 @@ export class CreateItemDto {
 
   @ApiProperty({
     example: 8,
-    description: 'Numeric section id from GET /sections',
+    description:
+      'Numeric section id from GET /sections (accepts 8 or legacy "08")',
   })
-  @Type(() => Number)
+  @Transform(({ value }) => parseSectionIdInput(value))
   @IsInt()
   @Min(1)
   section_id: number;
 
   @ApiProperty({ example: 2024, minimum: 1900, maximum: 2100 })
+  @Type(() => Number)
   @IsInt()
   @Min(1900)
   @Max(2100)

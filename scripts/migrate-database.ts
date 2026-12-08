@@ -22,11 +22,23 @@ async function main() {
 
   await sequelize.authenticate();
 
-  // 001 is for fresh DBs. 002+ are safe ALTER migrations for existing DBs.
-  const migrations = [
-    '001-initial-schema.sql',
-    '002-courses-author.sql',
-  ];
+  // 001 is for fresh DBs only (CREATE TABLE). 002+ are safe ALTER migrations.
+  // On an existing DB, skip 001 if sections already exist.
+  const [rows] = await sequelize.query(
+    `SELECT EXISTS (
+       SELECT 1 FROM information_schema.tables
+       WHERE table_schema = 'public' AND table_name = 'sections'
+     ) AS exists`,
+  );
+  const sectionsExist = Boolean((rows[0] as { exists: boolean } | undefined)?.exists);
+
+  const migrations = sectionsExist
+    ? ['002-courses-author.sql', '003-section-id-integer.sql']
+    : [
+        '001-initial-schema.sql',
+        '002-courses-author.sql',
+        '003-section-id-integer.sql',
+      ];
 
   for (const migration of migrations) {
     const migrationPath = join(__dirname, 'migrations', migration);

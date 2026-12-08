@@ -18,7 +18,7 @@ seeds/language/
 
 | Seed | Table |
 |------|--------|
-| year + type `la` | `items` (`year`, `category`, `is_all_sections=true`, `section_id=1`) |
+| year + type `la` | `items` (`year`, `category`, `is_all_sections=true`, `section_id=1` integer) |
 | course / title / passage / author | `courses` |
 | question / time_limit | `question` |
 | options + answer (0-based) | `responses` |

@@ -33,3 +33,10 @@ REVISION 1—* GAME_SESSION 1—* GAME_PLAYER 1—* PLAYER_ANSWER
 Language items (`category = 'la'`) are always `is_all_sections = true` and are served for every section.
 
 Section IDs are integers (`1` = LATIN – PHILO, formerly `"01"`).
+Legacy padded string IDs in the API (`"02"`) are accepted by DTOs and normalized with `parseInt`.
+
+If an existing database still has `varchar` section ids, run:
+
+```bash
+npm run db:migrate   # applies 002 + 003 on existing DBs
+```
