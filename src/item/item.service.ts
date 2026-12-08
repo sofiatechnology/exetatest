@@ -268,12 +268,8 @@ export class ItemService {
       }),
     );
 
-    if (items.some((item) => item === null)) {
-      throw new NotFoundException(
-        'Unable to find one or more required item types for this section',
-      );
-    }
-
+    // One HTTP response for all four dashboard cards — omit missing types
+    // instead of failing the whole batch.
     return items.filter(
       (item): item is Exclude<typeof item, null> => item !== null,
     );

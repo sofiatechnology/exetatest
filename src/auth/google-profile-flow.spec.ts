@@ -64,9 +64,6 @@ describe('Google login token profile flow', () => {
               if (key === 'JWT_SECRET') {
                 return jwtSecret;
               }
-              if (key === 'GOOGLE_REDIRECT_URI') {
-                return 'http://localhost:9080/api/auth/callback';
-              }
               throw new Error(`Missing test configuration: ${key}`);
             },
           },

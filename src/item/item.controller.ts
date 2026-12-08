@@ -108,7 +108,7 @@ export class ItemController {
   @ApiOperation({
     summary: 'Get random item for each type',
     description:
-      'Public. Returns one random item for each type (sc, la, cg, co). Non-language types are scoped to the section (plus universal items). Language (la) is shared across all sections. Optionally include only selected response fields.',
+      'Public. Single response with one random item per exam type (sc, la, cg, co) for the dashboard training cards. Each entry includes id (and optional fields). Missing types are omitted rather than failing the request. Non-language types are scoped to the section (plus universal items). Language (la) is shared across all sections.',
   })
   @ApiQuery({
     name: 'fields',

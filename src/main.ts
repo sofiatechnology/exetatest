@@ -38,8 +38,7 @@ async function bootstrap() {
   // Enable CORS for approved application origins
   const configService = app.get(ConfigService);
   const frontendUrl = configService.get<string>('FRONTEND_URL');
-  const webUrl = configService.get<string>('WEB_URL');
-  const corsOrigins = getAllowedOrigins(frontendUrl, webUrl);
+  const corsOrigins = getAllowedOrigins(frontendUrl);
   app.useWebSocketAdapter(new AppSocketIoAdapter(app, corsOrigins));
   app.enableCors({
     origin: corsOrigins,
@@ -61,7 +60,7 @@ async function bootstrap() {
     const config = new DocumentBuilder()
       .setTitle('EXETATEST')
       .setDescription(
-        'API for EXETATEST. Google sign-in uses GET /api/auth/authorize, GET /api/auth/callback, and POST /api/auth/token; authenticated requests use Bearer JWTs. Live quiz sessions use REST endpoints under /api/games and the Socket.IO namespace /games. The host connects with auth: { token }, then emits game:join with { pin_code }; players emit game:join with { pin_code, player_id } returned by POST /api/games/join. Listen for game:joined, game:started, game:player-joined, game:question, game:leaderboard, and game:ended. Submit answers with POST /api/games/{gameSessionId}/answers.',
+        'API for EXETATEST. Google sign-in uses POST /api/auth/google with a platform ID token; authenticated requests use Bearer JWTs. Live quiz sessions use REST endpoints under /api/games and the Socket.IO namespace /games. The host connects with auth: { token }, then emits game:join with { pin_code }; players emit game:join with { pin_code, player_id } returned by POST /api/games/join. Listen for game:joined, game:started, game:player-joined, game:question, game:leaderboard, and game:ended. Submit answers with POST /api/games/{gameSessionId}/answers.',
       )
       .setVersion('1.0')
       .addBearerAuth(

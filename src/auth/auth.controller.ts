@@ -1,31 +1,25 @@
 import {
-  BadRequestException,
   Controller,
   Get,
   HttpCode,
   Post,
   Body,
-  Query,
   Req,
-  Res,
   UseGuards,
   HttpStatus,
 } from '@nestjs/common';
 import {
   ApiBody,
-  ApiConsumes,
   ApiSecurity,
   ApiTags,
   ApiOperation,
   ApiResponse,
   ApiHeader,
-  ApiQuery,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import type { Request, Response } from 'express';
+import type { Request } from 'express';
 import { AuthService } from './auth.service';
 import { GoogleIdTokenDto } from './dto/google-id-token.dto';
-import { GoogleTokenDto } from './dto/google-token.dto';
 import { MakeAdminDto } from './dto/make-admin.dto';
 import { SendOtpDto } from './dto/send-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
@@ -40,117 +34,6 @@ interface AuthenticatedRequest extends Request {
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
-
-  @Get('authorize')
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @ApiOperation({
-    summary: 'Start Google OAuth sign-in',
-    description:
-      'Redirects the user to Google using the backend GOOGLE_REDIRECT_URI. Supply the Expo web URL or configured app scheme as redirect_uri; this app redirect is never sent to Google. PKCE is supported.',
-  })
-  @ApiQuery({ name: 'redirect_uri', required: true, type: String })
-  @ApiQuery({ name: 'state', required: true, type: String })
-  @ApiQuery({ name: 'client_id', required: false, type: String })
-  @ApiQuery({ name: 'response_type', required: false, enum: ['code'] })
-  @ApiQuery({ name: 'scope', required: false, type: String })
-  @ApiQuery({ name: 'code_challenge', required: false, type: String })
-  @ApiQuery({
-    name: 'code_challenge_method',
-    required: false,
-    enum: ['S256', 'plain'],
-  })
-  @ApiResponse({
-    status: 302,
-    description: 'Redirects the browser to the Google sign-in page',
-  })
-  @ApiResponse({ status: 400, description: 'Invalid redirect URI or state' })
-  @ApiResponse({
-    status: 500,
-    description: 'Google OAuth client credentials are not configured',
-  })
-  googleAuthorize(
-    @Query() q: Record<string, string>,
-    @Res() res: Response,
-  ): void {
-    res.redirect(this.authService.createGoogleAuthorizationUrl(q));
-  }
-
-  @Get('callback')
-  @ApiOperation({
-    summary: 'Handle Google OAuth callback',
-    description:
-      'Google returns the authorization code here. The backend validates its signed state and redirects the browser to the originally approved frontend or mobile URI with the code and original state.',
-  })
-  @ApiResponse({
-    status: 302,
-    description: 'Redirects to the approved frontend or mobile callback',
-  })
-  @ApiQuery({ name: 'state', required: true, type: String })
-  @ApiQuery({ name: 'code', required: false, type: String })
-  @ApiQuery({ name: 'error', required: false, type: String })
-  googleOAuthCallback(
-    @Query() q: Record<string, string>,
-    @Res() res: Response,
-  ): void {
-    if (!q.state) {
-      throw new BadRequestException('Missing OAuth state');
-    }
-
-    const oauthState = this.authService.verifyGoogleOAuthState(q.state);
-    const redirectParams = new URLSearchParams();
-    if (q.error) {
-      redirectParams.set('error', q.error);
-    } else if (q.code) {
-      redirectParams.set('code', q.code);
-    } else {
-      redirectParams.set('error', 'google_auth_failed');
-    }
-    redirectParams.set('state', oauthState.state);
-    const separator = oauthState.appRedirect.includes('?')
-      ? oauthState.appRedirect.endsWith('?') ||
-        oauthState.appRedirect.endsWith('&')
-        ? ''
-        : '&'
-      : '?';
-    const redirectUrl = `${oauthState.appRedirect}${separator}${redirectParams.toString()}`;
-
-    res.redirect(HttpStatus.FOUND, redirectUrl);
-  }
-
-  @Post('token')
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @ApiOperation({
-    summary: 'Exchange Google authorization code for an EXETATEST session',
-    description:
-      'Exchanges the Google code using the configured backend callback URI, verifies the Google ID token, and returns a Bearer token for both web and mobile clients.',
-  })
-  @ApiConsumes('application/json', 'application/x-www-form-urlencoded')
-  @ApiBody({ type: GoogleTokenDto })
-  @ApiResponse({
-    status: 200,
-    description: 'Google identity verified and an EXETATEST session issued',
-    schema: {
-      type: 'object',
-      properties: {
-        access_token: { type: 'string', example: 'eyJhbGciOiJIUzI1NiJ9...' },
-        token_type: { type: 'string', enum: ['Bearer'] },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Invalid authorization code or unverified Google email',
-  })
-  async googleToken(@Body() dto: GoogleTokenDto, @Req() req: Request) {
-    const ipAddress = req.ip || req.socket.remoteAddress || '0.0.0.0';
-    const login = await this.authService.authenticateGoogleCode(
-      dto.code,
-      dto.code_verifier,
-      ipAddress,
-    );
-
-    return { access_token: login.access_token, token_type: 'Bearer' as const };
-  }
 
   @Post('google')
   @HttpCode(HttpStatus.OK)
