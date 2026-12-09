@@ -1,6 +1,11 @@
 import 'dotenv/config';
 import { Sequelize } from 'sequelize-typescript';
+import { Course } from '../src/models/course.model';
+import { Item } from '../src/models/item.model';
+import { Question } from '../src/models/question.model';
+import { Response } from '../src/models/response.model';
 import { Section } from '../src/models/section.model';
+import { User } from '../src/models/user.model';
 
 /** Integer section catalog — aligned with scripts/migrations/001-initial-schema.sql */
 const SECTIONS: Array<{ id: number; name: string }> = [
@@ -32,14 +37,14 @@ async function main() {
     username: process.env.DB_USER,
     password: process.env.DB_PASS,
     database: process.env.DB_NAME,
-    models: [Section],
+    models: [User, Section, Item, Course, Question, Response],
     dialectOptions: {
       ssl: {
         require: true,
         rejectUnauthorized: false,
       },
     },
-    logging: console.log,
+    logging: false,
   });
 
   await sequelize.authenticate();
