@@ -8,8 +8,7 @@ import type { SeedYear } from '../seed-types';
  * Paper 2 — Code M43 Q10 S2 H2 (THE CRANKSHAFT + eau en Afrique)
  * Paper 3 — Code M39 Q12 S2 H3 (youth counselor + agriculture africaine)
  * Paper 4 — Code M42 Q05 S2 H2 (extinction / seas + dérèglement climatique)
- * Paper 5 — Code M39 Q12 S2 H2 (women in Britain + parasitisme social)
- * Paper 6 — Code M38 Q10 S4 H2 (Madame C.J. Walker + site maraîcher N'Djili)
+ * Paper 5 — Code M38 Q10 S4 H2 (Walker + letter = 2 Anglais; N'Djili = 1 Français)
  *
  * maps to:
  * items (category=la, year=2025, is_all_sections=true)
@@ -42,23 +41,27 @@ const year: SeedYear = {
                 'it lives in ant-heaps.',
               ],
               answer: 1,
+              time_limit: 180,
             },
             {
               question:
                 'According to the text, the rainbow is associated with an animal as big as a jackal. This idea is expressed in the … paragraph.',
               options: ['third.', 'last.', 'fifth.', 'fourth.', 'second.'],
               answer: 0,
+              time_limit: 180,
             },
             {
               question: 'The verb to make haste means to …',
               options: ['run.', 'start.', 'cause to go.', 'allow.', 'hurry.'],
               answer: 4,
+              time_limit: 180,
             },
             {
               question:
                 "Add the right expression to complete the following sentence. They don't say that its colours are glow of a destroying fire, … they?",
               options: ['did', 'does', 'do', "don't", "didn't"],
               answer: 2,
+              time_limit: 180,
             },
             {
               question:
@@ -71,18 +74,21 @@ const year: SeedYear = {
                 'Some Zulu.',
               ],
               answer: 0,
+              time_limit: 180,
             },
             {
               question:
                 'Insert the appropriate collective noun. A… of sailors in a ship.',
               options: ['crowd', 'crew', 'staff', 'congregation', 'gang'],
               answer: 1,
+              time_limit: 180,
             },
             {
               question:
                 'Complete the following sentence with the correct item. In the evening … the sun is low, the valley is full of strange shadows.',
               options: ['whenever', 'unless', 'whether', 'when', 'if'],
               answer: 3,
+              time_limit: 180,
             },
             {
               question:
@@ -95,6 +101,7 @@ const year: SeedYear = {
                 'closed-minded.',
               ],
               answer: 0,
+              time_limit: 180,
             },
             {
               question:
@@ -107,6 +114,7 @@ const year: SeedYear = {
                 'ability.',
               ],
               answer: 3,
+              time_limit: 180,
             },
           ],
         },
@@ -128,6 +136,7 @@ const year: SeedYear = {
                 "Chanter la gloire et la valeur des œuvres d'art africain.",
               ],
               answer: 2,
+              time_limit: 180,
             },
             {
               question:
@@ -140,6 +149,7 @@ const year: SeedYear = {
                 "L'abandon.",
               ],
               answer: 3,
+              time_limit: 180,
             },
             {
               question:
@@ -152,6 +162,7 @@ const year: SeedYear = {
                 'Financer les meilleurs artistes africains.',
               ],
               answer: 1,
+              time_limit: 180,
             },
             {
               question:
@@ -164,6 +175,7 @@ const year: SeedYear = {
                 'La recherche des procédures humainement acceptables par les Africains.',
               ],
               answer: 1,
+              time_limit: 180,
             },
             {
               question: 'Indiquez le titre qui convient le mieux à ce texte.',
@@ -175,6 +187,7 @@ const year: SeedYear = {
                 "Apologie de la colonisation sur le pillage des œuvres d'art.",
               ],
               answer: 3,
+              time_limit: 180,
             },
             {
               question: 'Ce texte peut être classé parmi les œuvres qui :',
@@ -186,6 +199,7 @@ const year: SeedYear = {
                 'encouragent la passivité africaine devant le colonisateur.',
               ],
               answer: 2,
+              time_limit: 180,
             },
             {
               question:
@@ -198,6 +212,7 @@ const year: SeedYear = {
                 'Colonisateur.',
               ],
               answer: 4,
+              time_limit: 180,
             },
             {
               question: 'Identifiez la phrase qui introduit une ellipse.',
@@ -209,6 +224,7 @@ const year: SeedYear = {
                 "Je m'en fiche de ton amour. Va t-en.",
               ],
               answer: 2,
+              time_limit: 180,
             },
             {
               question:
@@ -221,6 +237,7 @@ const year: SeedYear = {
                 'Echanger.',
               ],
               answer: 3,
+              time_limit: 180,
             },
             {
               question:
@@ -233,6 +250,7 @@ const year: SeedYear = {
                 'Cécité.',
               ],
               answer: 2,
+              time_limit: 180,
             },
             {
               question:
@@ -245,6 +263,7 @@ const year: SeedYear = {
                 'Ngaal Mbwil-A-Mpaang.',
               ],
               answer: 3,
+              time_limit: 180,
             },
           ],
         },
@@ -274,6 +293,7 @@ const year: SeedYear = {
                 'starter.',
               ],
               answer: 0,
+              time_limit: 180,
             },
             {
               question:
@@ -286,12 +306,14 @@ const year: SeedYear = {
                 'wheel.',
               ],
               answer: 0,
+              time_limit: 180,
             },
             {
               question:
                 'Fill in the blank space with the correct preposition to have a complete and meaningful sentence. Look at our bus coming, now let us take our bags and get … it.',
               options: ['down', 'on', 'off', 'from', 'up.'],
               answer: 1,
+              time_limit: 180,
             },
           ],
         },
@@ -312,6 +334,7 @@ const year: SeedYear = {
                 'La gestion des eaux potables en Afrique noire.',
               ],
               answer: 2,
+              time_limit: 180,
             },
             {
               question:
@@ -324,6 +347,7 @@ const year: SeedYear = {
                 "S'associer à la terre pour donner à manger.",
               ],
               answer: 0,
+              time_limit: 180,
             },
             {
               question:
@@ -336,6 +360,7 @@ const year: SeedYear = {
                 'Illusion.',
               ],
               answer: 3,
+              time_limit: 180,
             },
             {
               question:
@@ -348,6 +373,7 @@ const year: SeedYear = {
                 'adjectif indéfini.',
               ],
               answer: 1,
+              time_limit: 180,
             },
             {
               question:
@@ -360,6 +386,7 @@ const year: SeedYear = {
                 'circonstanciel de but.',
               ],
               answer: 0,
+              time_limit: 180,
             },
             {
               question:
@@ -372,6 +399,7 @@ const year: SeedYear = {
                 'Attribut du sujet.',
               ],
               answer: 4,
+              time_limit: 180,
             },
             {
               question:
@@ -384,6 +412,7 @@ const year: SeedYear = {
                 'indicatif.',
               ],
               answer: 4,
+              time_limit: 180,
             },
           ],
         },
@@ -413,6 +442,7 @@ const year: SeedYear = {
                 'have had troubled pasts.',
               ],
               answer: 4,
+              time_limit: 180,
             },
             {
               question:
@@ -425,6 +455,7 @@ const year: SeedYear = {
                 'silent way.',
               ],
               answer: 2,
+              time_limit: 180,
             },
             {
               question: 'Joseph reminds teenagers that … are most powerful.',
@@ -436,6 +467,7 @@ const year: SeedYear = {
                 'constancy and sincerity.',
               ],
               answer: 3,
+              time_limit: 180,
             },
             {
               question:
@@ -448,6 +480,7 @@ const year: SeedYear = {
                 'probability.',
               ],
               answer: 2,
+              time_limit: 180,
             },
           ],
         },
@@ -469,6 +502,7 @@ const year: SeedYear = {
                 "Le commerce et l'industrialisation en Afrique.",
               ],
               answer: 2,
+              time_limit: 180,
             },
             {
               question: 'Indiquez le titre qui convient à cet extrait.',
@@ -480,6 +514,7 @@ const year: SeedYear = {
                 'Les méthodes de protection des terres arables.',
               ],
               answer: 0,
+              time_limit: 180,
             },
             {
               question: "Indiquez le constat fait par l'auteur dans ce texte.",
@@ -491,6 +526,7 @@ const year: SeedYear = {
                 "L'agriculture seule voie pour résorber le chômage.",
               ],
               answer: 1,
+              time_limit: 180,
             },
             {
               question:
@@ -503,6 +539,7 @@ const year: SeedYear = {
                 'indicatif imparfait.',
               ],
               answer: 3,
+              time_limit: 180,
             },
             {
               question:
@@ -515,6 +552,7 @@ const year: SeedYear = {
                 'Adjectif qualificatif.',
               ],
               answer: 2,
+              time_limit: 180,
             },
             {
               question:
@@ -527,6 +565,7 @@ const year: SeedYear = {
                 'attribut du sujet.',
               ],
               answer: 3,
+              time_limit: 180,
             },
             {
               question:
@@ -539,6 +578,7 @@ const year: SeedYear = {
                 'du présentatif.',
               ],
               answer: 0,
+              time_limit: 180,
             },
             {
               question:
@@ -551,6 +591,7 @@ const year: SeedYear = {
                 'Tout vient de Dieu.',
               ],
               answer: 2,
+              time_limit: 180,
             },
           ],
         },
@@ -580,12 +621,14 @@ const year: SeedYear = {
                 'use of agriculture, wood, food supplies, medicines.',
               ],
               answer: 3,
+              time_limit: 180,
             },
             {
               question:
                 'Fill in the blank space with the correct auxiliary. Father obliges his son, Matondo, to stay home until they return from the morning ceremony. He says: "Matondo, you … stay home until we come back."',
               options: ['must', 'may', 'would', 'could', 'will'],
               answer: 0,
+              time_limit: 180,
             },
           ],
         },
@@ -606,6 +649,7 @@ const year: SeedYear = {
                 "L'intensification des catastrophes climatiques.",
               ],
               answer: 3,
+              time_limit: 180,
             },
             {
               question:
@@ -618,6 +662,7 @@ const year: SeedYear = {
                 'Les migrations directes et indirectes.',
               ],
               answer: 1,
+              time_limit: 180,
             },
             {
               question:
@@ -630,14 +675,16 @@ const year: SeedYear = {
                 'indéfini.',
               ],
               answer: 2,
+              time_limit: 180,
             },
           ],
         },
       ],
     },
 
-    // Paper 5 — Code M39 Q12 S2 H2 (2016 edition content, seeded under year 2025)
-    // Anglais: women in Britain | Français: parasitisme social
+    // Paper 5 — Code M38 Q10 S4 H2
+    // Anglais ×2: Madame C.J. Walker | commercial letter | Français ×1: site maraîcher N'Djili
+    // (2 English passages = 2 Anglais courses + 1 Français = 3 courses)
     {
       type: 'la',
       courses: [
@@ -646,174 +693,7 @@ const year: SeedYear = {
           title: null,
           author: null,
           passage:
-            'Since 1900 there have been great changes in women\'s position in Britain. In 1900, for example, women spent almost all of their adult lives in having and taking care of children. This would go on until she was 55 if she was lucky enough to live that long. Then she might have 12 years of life left. The average amount of time spent then in being pregnant and looking after infants under a year old was at least 15 years. By 1951 this had dropped to an average of only four years.\n\nIn 1900 women had no right to vote. They could not even own property in marriage. The husband was the breadwinner and "lord and master". Women got the right to vote after the first world war. Other rights followed more slowly. Today women are still not really equal in all respects.',
-          questions: [
-            {
-              question:
-                'Indicate the association (III) which correctly matches the words (I) with their meanings (II).\n\nI\tII\n1. pregnant\ta. just, honest behavior, according to law\n2. average\tb. one ruling others, title of a nobleman\n3. right\tc. fighting between nations\n4. lord\td. middle value of a set of numbers\n5. master\te. one who employs another, the head of a house\n\tf. in the state before childbirth\n\nIII.',
-              options: [
-                '5a, 4d, 3c, 2f, 1b.',
-                '5b, 4c, 3a, 2d, 1c.',
-                '5e, 4b, 3a, 2d, 1f.',
-                '5e, 4a, 3b, 2c, 1f.',
-                '5b, 4c, 3a, 2d, 1c.',
-              ],
-              answer: 2,
-            },
-            {
-              question: "The first paragraph on the text deals with women's:",
-              options: [
-                'concern to obtain equal wages.',
-                'domestic duties.',
-                'obtainment of some of their rights.',
-                'struggle for equal rights.',
-                'struggle to obtain voting rights.',
-              ],
-              answer: 1,
-            },
-            {
-              question:
-                '"They could not even own property in marriage" means:',
-              options: [
-                'human female could possess worth things.',
-                'men and women could bring food in their families.',
-                'nothing special could belong to women.',
-                'only man could feed his family.',
-                "women's contribution to live was significant.",
-              ],
-              answer: 2,
-            },
-            {
-              question:
-                'Please, add…x to this word and…u to the following one. The correct words to complete this sentence are:',
-              options: [
-                'the – the',
-                'the – a',
-                'an – the',
-                'an – a',
-                'a – an',
-              ],
-              answer: 3,
-            },
-          ],
-        },
-        {
-          course: 'Français',
-          title: null,
-          author: null,
-          passage:
-            "Des conceptions et des mentalités sont nées et elles sont exprimées dans les rapports interpersonnels et dans les comportements journaliers des membres d'un même groupe familial ou clanique. Le mode de vie actuel plonge inextricablement ses racines dans la nuit de la complexe histoire millénaire de nos peuples. En effet, dans nos sociétés traditionnelles, la précarité des conditions de vie, les techniques rudimentaires de production et de conservation, le caractère périssable des produits vivriers ainsi que d'incessantes guerres fratricides ou intertribales, laissent de nombreux groupes familiaux dans la famine, la détresse et l'insécurité.\n\nLes initiatives individuelles n'avaient pas beaucoup d'attrait parce que socialement vouées à l'échec. Le nivellement des niveaux de vie était alors une conséquence fatale de ce système socio-économique quand on sait dans quelle atmosphère religieuse baignaient les âmes. Les perfidies du système colonial n'ont fait qu'alourdir le spectre cosmogonique déjà fort brumeux en développant l'esprit d'aliénation culturelle, de dépendance et de mendicité.\n\nLa construction d'une nation et le développement d'un peuple supposent des personnes conscientes, animées d'un esprit patriotique, compétentes, équilibrées et engagées. Ce que nous venons d'effleurer remet à l'esprit le danger que courent nos sociétés : la conduite des parasites est plus que nocive. Une société où le parasitisme est un mode de vie développé et justifié laisse voir une population ignorante, rongée par la paresse et la misère spirituelle.",
-          questions: [
-            {
-              question: 'Le troisième paragraphe contient comme thème le :',
-              options: [
-                'capitalisme.',
-                'nationalisme.',
-                'parasitisme.',
-                'socialisme.',
-                'traditionalisme.',
-              ],
-              answer: 2,
-            },
-            {
-              question:
-                'La phrase : « Une société où le parasitisme est un mode de vie développé et justifié laisse voir une population ignorante… » est une proposition :',
-              options: [
-                'elliptique.',
-                'indépendante.',
-                'principale.',
-                'subordonnée conjonctive.',
-                'subordonnée relative.',
-              ],
-              answer: 4,
-            },
-            {
-              question:
-                'La société traditionnelle est composée des personnes qui :',
-              options: [
-                'cherchent un modèle à suivre.',
-                'croient aux forces surnaturelles.',
-                'sont équilibrées et engagées.',
-                'sont irresponsables et parasites.',
-                "vivent de l'imitation servile.",
-              ],
-              answer: 1,
-            },
-            {
-              question: 'Selon le texte, une nation moderne est basée sur :',
-              options: [
-                "l'encadrement des enfants.",
-                "l'esprit patriotique et conscient.",
-                "l'individualisme et l'égoïsme.",
-                'la mendicité et la corruption.',
-                'les liens interpersonnels et claniques.',
-              ],
-              answer: 1,
-            },
-            {
-              question:
-                'Dans la phrase : « Le mode de vie actuel plonge inextricablement ses racines dans la nuit de la complexe histoire millénaire de nos peuples. », le terme souligné signifie :',
-              options: [
-                'une attache.',
-                'une action.',
-                'une espèce.',
-                'un contrat.',
-                'une nature.',
-              ],
-              answer: 0,
-            },
-            {
-              question:
-                "L'auteur de la pièce théâtrale « Pas de feu pour les antilopes » est :",
-              options: [
-                'François Kawata Ashem Tem.',
-                'Mukala Kadima Nzuji.',
-                'Norbert Mikanza Mobyem.',
-                'Pius Ngandu Nkashama.',
-                'Zamenga Batukezanga.',
-              ],
-              answer: 2,
-            },
-            {
-              question:
-                'Indiquez la proposition où le mot indéfini « quelque » est mal accordé.',
-              options: [
-                'A quelque temps de là, la cloche va sonner.',
-                'Il lui restait quelques travaux à examiner.',
-                "Il y eut quelques minutes de silence que personne n'osa parler.",
-                "J'ai fait connaissance avec Anne il y a quelque jour.",
-                'Quelque soit sa bravoure, il a raté le bus.',
-              ],
-              answer: 3,
-            },
-            {
-              question:
-                'Dans la phrase : « Il regardait voluptueusement ce beau vin, digne qu\'on le savourât dans les règles. », la proposition soulignée est un subordonné complément :',
-              options: [
-                "d'adjectif.",
-                "d'agent.",
-                "d'attribut.",
-                'de nom.',
-                'de pronom.',
-              ],
-              answer: 0,
-            },
-          ],
-        },
-      ],
-    },
-
-    // Paper 6 — Code M38 Q10 S4 H2
-    // Anglais: Madame C.J. Walker + commercial letter | Français: site maraîcher N'Djili
-    {
-      type: 'la',
-      courses: [
-        {
-          course: 'Anglais',
-          title: null,
-          author: null,
-          passage:
-            'Madame C. J. Walker was the first American woman to earn a million dollars. There were American women millionaires before her time. But they had inherited their wealth either from their husbands or from their families. She was the first woman to earn her fortune by setting up her own business and proving that women could be financially independent of men. She realized that her hair was falling out.\n\nAt the time, few hair-care products were available for black women. For years Walker tried every hair-care product available. But nothing worked. Once she had a dream. A black man told her what to mix up for her hair. Some of the remedy was grown in Africa. She sent for it, mixed it and put it on her scalp. Next, her friends remarked that she had a full and healthy head of hair. She gave some mixture to them. It worked on them, too. So she decided to sell it.\n\nAt last she married C.J. Walker, a newspaper man who knew a lot about selling by mail order. With his help, she began to advertise her product, first in black newspapers across the state, and later in black newspapers nationwide to make more money.\n\nBut soon her marriage was in trouble. She was convinced that her hair preparations would fill a long felt want. So she embarked in business for herself. Her business was so well that she was able to stop doing laundry for living and devote all her time to her hair-care company.\n\nLetter\n\nMatadi Flour Milling Ltd\n75, Route de Matadi Street\nP.O Box 112\nMATADI\nApril 25th, 2025\n\nMarsavco Ltd\n16, Kasa Vubu Street\nP.O Box 104\nKIN I\nKINSHASA – GOMBE\n\nDear sirs,\n\nWe have carefully tested the Monganga plus samples submitted on April 20th and are pleased to inform you that they have impressed us favorably.\n\nWe have therefore decided to place a trial, for which we enclose our order form n° 546. We shall be grateful for immediate despatch.\n\nYours faithfully\nGeorge Miller\nSales Manager',
+            'Madame C. J. Walker was the first American woman to earn a million dollars. There were American women millionaires before her time. But they had inherited their wealth either from their husbands or from their families. She was the first woman to earn her fortune by setting up her own business and proving that women could be financially independent of men. She realized that her hair was falling out.\n\nAt the time, few hair-care products were available for black women. For years Walker tried every hair-care product available. But nothing worked. Once she had a dream. A black man told her what to mix up for her hair. Some of the remedy was grown in Africa. She sent for it, mixed it and put it on her scalp. Next, her friends remarked that she had a full and healthy head of hair. She gave some mixture to them. It worked on them, too. So she decided to sell it.\n\nAt last she married C.J. Walker, a newspaper man who knew a lot about selling by mail order. With his help, she began to advertise her product, first in black newspapers across the state, and later in black newspapers nationwide to make more money.\n\nBut soon her marriage was in trouble. She was convinced that her hair preparations would fill a long felt want. So she embarked in business for herself. Her business was so well that she was able to stop doing laundry for living and devote all her time to her hair-care company.',
           questions: [
             {
               question: 'The third paragraph deals with…',
@@ -825,6 +705,7 @@ const year: SeedYear = {
                 'American millionaires.',
               ],
               answer: 1,
+              time_limit: 180,
             },
             {
               question:
@@ -837,6 +718,7 @@ const year: SeedYear = {
                 'inherited.',
               ],
               answer: 2,
+              time_limit: 180,
             },
             {
               question:
@@ -849,7 +731,17 @@ const year: SeedYear = {
                 'full and healthy head of hair.',
               ],
               answer: 3,
+              time_limit: 180,
             },
+          ],
+        },
+        {
+          course: 'Anglais',
+          title: null,
+          author: null,
+          passage:
+            'Matadi Flour Milling Ltd\n75, Route de Matadi Street\nP.O Box 112\nMATADI\nApril 25th, 2025\n\nMarsavco Ltd\n16, Kasa Vubu Street\nP.O Box 104\nKIN I\nKINSHASA – GOMBE\n\nDear sirs,\n\nWe have carefully tested the Monganga plus samples submitted on April 20th and are pleased to inform you that they have impressed us favorably.\n\nWe have therefore decided to place a trial, for which we enclose our order form n° 546. We shall be grateful for immediate despatch.\n\nYours faithfully\nGeorge Miller\nSales Manager',
+          questions: [
             {
               question:
                 'Select the suitable answer. Matadi Flour-Milling ltd is the …',
@@ -861,6 +753,7 @@ const year: SeedYear = {
                 'retailer.',
               ],
               answer: 3,
+              time_limit: 180,
             },
             {
               question:
@@ -873,6 +766,7 @@ const year: SeedYear = {
                 'offer.',
               ],
               answer: 4,
+              time_limit: 180,
             },
           ],
         },
@@ -894,6 +788,7 @@ const year: SeedYear = {
                 'Avec toute notre affection et notre amitié.',
               ],
               answer: 2,
+              time_limit: 180,
             },
             {
               question:
@@ -906,6 +801,7 @@ const year: SeedYear = {
                 'Un bulletin de livraison.',
               ],
               answer: 0,
+              time_limit: 180,
             },
             {
               question:
@@ -918,6 +814,7 @@ const year: SeedYear = {
                 'La production des maraîchers devient irrégulière.',
               ],
               answer: 4,
+              time_limit: 180,
             },
             {
               question:
@@ -930,6 +827,7 @@ const year: SeedYear = {
                 "L'eau est gaspillée à cause du mauvais aménagement.",
               ],
               answer: 1,
+              time_limit: 180,
             },
             {
               question:
@@ -942,11 +840,13 @@ const year: SeedYear = {
                 'Proposition principale.',
               ],
               answer: 2,
+              time_limit: 180,
             },
           ],
         },
       ],
     },
+
   ],
 };
 
