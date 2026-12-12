@@ -11,7 +11,7 @@
 9. Technologies de l'information et de la communication
 10. Psychologie appliquée
 11. Français
-12. Éducation à la citoyenneté et à la morale
+12. ECM
 13. Anglais
 14. Développement communautaire
 15. Éducation à la vie
