@@ -14,6 +14,7 @@ import { Question } from '../models/question.model';
 import { Response } from '../models/response.model';
 import { Revision } from '../models/revision.model';
 import { RevisionQuestion } from '../models/revision-question.model';
+import { User } from '../models/user.model';
 import { CreateGameDto } from './dto/create-game.dto';
 import { GameQuestionDto } from './dto/game-question.dto';
 import {
@@ -52,6 +53,8 @@ export class GameService {
     private readonly questionModel: typeof Question,
     @InjectModel(Response)
     private readonly questionResponseModel: typeof Response,
+    @InjectModel(User)
+    private readonly userModel: typeof User,
     @InjectConnection()
     private readonly sequelize: Sequelize,
     private readonly gameGateway: GameGateway,
@@ -92,7 +95,10 @@ export class GameService {
     };
   }
 
-  async joinGame(dto: JoinGameDto): Promise<JoinGameResponseDto> {
+  async joinGame(
+    dto: JoinGameDto,
+    userId: string | null = null,
+  ): Promise<JoinGameResponseDto> {
     const nickname = dto.nickname.trim();
     if (!nickname) {
       throw new BadRequestException('Nickname is required');
@@ -129,13 +135,19 @@ export class GameService {
         {
           game_session_id: session.id,
           nickname,
-          user_id: null,
+          user_id: userId,
         },
         { transaction },
       );
     });
 
-    this.gameGateway.emitPlayerJoined(player.game_session_id, player);
+    const avatar = await this.getPlayerAvatar(player.user_id);
+    this.gameGateway.emitPlayerJoined(player.game_session_id, {
+      id: player.id,
+      nickname: player.nickname,
+      score: player.score,
+      avatar,
+    });
     const leaderboard = await this.getLeaderboard(player.game_session_id);
     this.gameGateway.emitLeaderboard(leaderboard);
 
@@ -194,6 +206,7 @@ export class GameService {
         id: entry.player_id,
         nickname: entry.nickname,
         score: entry.score,
+        avatar: entry.avatar,
       })),
       current_question: currentQuestion,
     };
@@ -447,12 +460,17 @@ export class GameService {
     await this.getSessionOrFail(gameSessionId);
     const players = await this.gamePlayerModel.findAll({
       where: { game_session_id: gameSessionId },
-      attributes: ['id', 'nickname', 'score', 'joined_at'],
+      attributes: ['id', 'nickname', 'score', 'joined_at', 'user_id'],
       include: [
         {
           model: this.playerAnswerModel,
           attributes: ['time_taken_ms'],
           where: { is_correct: true },
+          required: false,
+        },
+        {
+          model: this.userModel,
+          attributes: ['avatar'],
           required: false,
         },
       ],
@@ -490,6 +508,7 @@ export class GameService {
         player_id: player.id,
         nickname: player.nickname,
         score: player.score,
+        avatar: player.user?.avatar ?? null,
       })),
     };
   }
@@ -512,6 +531,17 @@ export class GameService {
 
     this.gameGateway.emitEnded(gameSessionId, endedAt);
     this.gameGateway.emitLeaderboard(await this.getLeaderboard(gameSessionId));
+  }
+
+  private async getPlayerAvatar(userId: string | null): Promise<string | null> {
+    if (!userId) {
+      return null;
+    }
+
+    const user = await this.userModel.findByPk(userId, {
+      attributes: ['avatar'],
+    });
+    return user?.avatar ?? null;
   }
 
   private async getSessionOrFail(gameSessionId: string): Promise<GameSession> {

@@ -114,12 +114,15 @@ export class GameGateway {
 
   emitPlayerJoined(
     gameSessionId: string,
-    player: Pick<GamePlayer, 'id' | 'nickname' | 'score'>,
+    player: Pick<GamePlayer, 'id' | 'nickname' | 'score'> & {
+      avatar?: string | null;
+    },
   ): void {
     this.server.to(gameSessionId).emit('game:player-joined', {
       player_id: player.id,
       nickname: player.nickname,
       score: player.score,
+      avatar: player.avatar ?? null,
     });
   }
 

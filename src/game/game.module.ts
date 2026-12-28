@@ -8,6 +8,7 @@ import { Question } from '../models/question.model';
 import { Response } from '../models/response.model';
 import { Revision } from '../models/revision.model';
 import { RevisionQuestion } from '../models/revision-question.model';
+import { User } from '../models/user.model';
 import { GameController } from './game.controller';
 import { GameGateway } from './game.gateway';
 import { GameService } from './game.service';
@@ -23,6 +24,7 @@ import { GameService } from './game.service';
       RevisionQuestion,
       Question,
       Response,
+      User,
     ]),
   ],
   controllers: [GameController],

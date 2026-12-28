@@ -20,6 +20,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { CreateGameDto } from './dto/create-game.dto';
 import {
@@ -58,10 +59,12 @@ export class GameController {
   }
 
   @Post('join')
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiBearerAuth('JWT-auth')
   @ApiOperation({
     summary: 'Join a live game with its PIN',
     description:
-      'Public endpoint for players. Joining is allowed only before the host starts the game. Save player_id for answering and for joining the Socket.IO room.',
+      'Public endpoint for players. Joining is allowed only before the host starts the game. Save player_id for answering and for joining the Socket.IO room. A signed-in player is linked to the account so the live can show the profile photo.',
   })
   @ApiBody({ type: JoinGameDto })
   @ApiCreatedResponse({ type: JoinGameResponseDto })
@@ -69,8 +72,11 @@ export class GameController {
   @ApiConflictResponse({
     description: 'Nickname is already taken in this game',
   })
-  joinGame(@Body() dto: JoinGameDto) {
-    return this.gameService.joinGame(dto);
+  joinGame(
+    @Body() dto: JoinGameDto,
+    @CurrentUser() user: { id: string } | null,
+  ) {
+    return this.gameService.joinGame(dto, user?.id ?? null);
   }
 
   @Get(':gameSessionId')

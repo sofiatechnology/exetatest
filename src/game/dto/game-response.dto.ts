@@ -11,6 +11,12 @@ export class GamePlayerDto {
 
   @ApiProperty({ example: 850 })
   score: number;
+
+  @ApiProperty({
+    example: 'https://cdn.example.com/avatar.png',
+    nullable: true,
+  })
+  avatar: string | null;
 }
 
 export class GameResponseDto {
@@ -96,6 +102,12 @@ export class GameLeaderboardEntryDto {
 
   @ApiProperty({ example: 918 })
   score: number;
+
+  @ApiProperty({
+    example: 'https://cdn.example.com/avatar.png',
+    nullable: true,
+  })
+  avatar: string | null;
 }
 
 export class GameLeaderboardDto {
