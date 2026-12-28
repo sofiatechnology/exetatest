@@ -29,6 +29,12 @@ export class GameResponseDto {
   @ApiProperty({ example: 8 })
   question_count: number;
 
+  @ApiProperty({
+    example: 3,
+    description: 'Number of players who already answered the current question.',
+  })
+  answers_count: number;
+
   @ApiProperty({ type: [GamePlayerDto] })
   players: GamePlayerDto[];
 

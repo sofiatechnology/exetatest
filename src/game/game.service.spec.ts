@@ -55,6 +55,7 @@ describe('GameService.submitAnswer', () => {
   };
   const answerModel = {
     findOrCreate: jest.fn<Promise<[object, boolean]>, [PlayerAnswerOptions]>(),
+    count: jest.fn(),
   };
   const revisionQuestionModel = {
     count: jest.fn(),
@@ -65,6 +66,7 @@ describe('GameService.submitAnswer', () => {
   };
   const gateway = {
     emitLeaderboard: jest.fn(),
+    emitAnswerCount: jest.fn(),
   };
   const transaction: MockTransaction = { LOCK: { UPDATE: 'UPDATE' } };
   const sequelize = {
@@ -121,6 +123,7 @@ describe('GameService.submitAnswer', () => {
     playerModel.findOne.mockResolvedValue(player);
     playerModel.findAll.mockResolvedValue([player]);
     answerModel.findOrCreate.mockResolvedValue([{}, true]);
+    answerModel.count.mockResolvedValue(1);
     player.increment.mockImplementation(
       async (_field: string, options: { by: number }) => {
         player.score += options.by;
@@ -181,6 +184,7 @@ describe('GameService.submitAnswer', () => {
     });
     expect(result).not.toHaveProperty('is_correct');
     expect(gateway.emitLeaderboard).toHaveBeenCalledTimes(1);
+    expect(gateway.emitAnswerCount).toHaveBeenCalledWith(gameSessionId, 1);
   });
 
   it('ranks equal scores by cumulative correct-answer time', async () => {

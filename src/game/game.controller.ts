@@ -66,6 +66,9 @@ export class GameController {
   @ApiBody({ type: JoinGameDto })
   @ApiCreatedResponse({ type: JoinGameResponseDto })
   @ApiNotFoundResponse({ description: 'Waiting game not found' })
+  @ApiConflictResponse({
+    description: 'Nickname is already taken in this game',
+  })
   joinGame(@Body() dto: JoinGameDto) {
     return this.gameService.joinGame(dto);
   }
@@ -80,6 +83,22 @@ export class GameController {
   @ApiNotFoundResponse({ description: 'Game not found' })
   getGame(@Param('gameSessionId', ParseUUIDPipe) gameSessionId: string) {
     return this.gameService.getGame(gameSessionId);
+  }
+
+  @Post(':gameSessionId/countdown')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({
+    summary: 'Broadcast the pre-start countdown',
+    description:
+      'Host-only. Emits game:countdown so every participant sees the same 5-second start.',
+  })
+  @ApiOkResponse({ description: 'Countdown broadcast to the live room' })
+  announceCountdown(
+    @Param('gameSessionId', ParseUUIDPipe) gameSessionId: string,
+    @CurrentUser() user: { id: string },
+  ) {
+    return this.gameService.announceCountdown(gameSessionId, user.id);
   }
 
   @Post(':gameSessionId/start')

@@ -147,6 +147,20 @@ export class GameGateway {
     });
   }
 
+  emitAnswerCount(gameSessionId: string, answersCount: number): void {
+    this.server.to(gameSessionId).emit('game:answer-count', {
+      game_session_id: gameSessionId,
+      answers_count: answersCount,
+    });
+  }
+
+  emitCountdown(gameSessionId: string, seconds: number): void {
+    this.server.to(gameSessionId).emit('game:countdown', {
+      game_session_id: gameSessionId,
+      seconds,
+    });
+  }
+
   private getAccessToken(client: Socket): string | null {
     const authToken: unknown = client.handshake.auth?.token;
     if (typeof authToken === 'string' && authToken.length > 0) {

@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/sequelize';
-import { Sequelize, Transaction } from 'sequelize';
+import { col, fn, Op, Sequelize, Transaction, where } from 'sequelize';
 import { GamePlayer } from '../models/game-player.model';
 import { GameSession, GameSessionStatus } from '../models/game-session.model';
 import { PlayerAnswer } from '../models/player-answer.model';
@@ -86,6 +86,7 @@ export class GameService {
       status: session.status,
       current_question_index: session.current_question_index,
       question_count: questionCount,
+      answers_count: 0,
       players: [],
       current_question: null,
     };
@@ -105,6 +106,23 @@ export class GameService {
       });
       if (!session || session.status !== GameSessionStatus.WAITING) {
         throw new NotFoundException('Waiting game not found');
+      }
+
+      const existingNickname = await this.gamePlayerModel.findOne({
+        where: {
+          game_session_id: session.id,
+          [Op.and]: [
+            where(fn('LOWER', col('nickname')), nickname.toLowerCase()),
+          ],
+        },
+        attributes: ['id'],
+        transaction,
+      });
+      if (existingNickname) {
+        throw new ConflictException({
+          code: 'NICKNAME_TAKEN',
+          message: 'Ce pseudo est déjà pris.',
+        });
       }
 
       return this.gamePlayerModel.create(
@@ -136,12 +154,17 @@ export class GameService {
     const questionCount = await this.getQuestionCount(session.revision_id);
     const leaderboard = await this.getLeaderboard(gameSessionId);
     let currentQuestion: GameQuestionDto | null = null;
+    let answersCount = 0;
 
     if (
       session.status === GameSessionStatus.ACTIVE &&
-      session.current_question_index > 0 &&
-      this.questionStartedAtBySession.get(session.id)
+      session.current_question_index > 0
     ) {
+      const openedAt =
+        this.questionStartedAtBySession.get(session.id) ??
+        session.started_at ??
+        new Date();
+      this.questionStartedAtBySession.set(session.id, openedAt);
       const revisionQuestion = await this.getRevisionQuestion(
         session,
         session.current_question_index,
@@ -151,7 +174,11 @@ export class GameService {
           revisionQuestion,
           session.current_question_index,
           questionCount,
-          this.questionStartedAtBySession.get(session.id) ?? new Date(),
+          openedAt,
+        );
+        answersCount = await this.getAnswerCount(
+          gameSessionId,
+          revisionQuestion.question.id,
         );
       }
     }
@@ -162,6 +189,7 @@ export class GameService {
       status: session.status,
       current_question_index: session.current_question_index,
       question_count: questionCount,
+      answers_count: answersCount,
       players: leaderboard.leaderboard.map((entry) => ({
         id: entry.player_id,
         nickname: entry.nickname,
@@ -169,6 +197,21 @@ export class GameService {
       })),
       current_question: currentQuestion,
     };
+  }
+
+  async announceCountdown(
+    gameSessionId: string,
+    hostId: string,
+    seconds = 5,
+  ): Promise<{ seconds: number }> {
+    const session = await this.getSessionOrFail(gameSessionId);
+    this.assertHost(session, hostId);
+    if (session.status !== GameSessionStatus.WAITING) {
+      throw new ConflictException('Game has already started or ended');
+    }
+
+    this.gameGateway.emitCountdown(gameSessionId, seconds);
+    return { seconds };
   }
 
   async startGame(
@@ -253,6 +296,7 @@ export class GameService {
         transaction,
       );
       session.current_question_index = nextIndex;
+      session.started_at = openedAt;
       this.questionStartedAtBySession.set(session.id, openedAt);
       await session.save({ transaction });
 
@@ -294,7 +338,10 @@ export class GameService {
         throw new ConflictException('Game is not accepting answers');
       }
       if (!this.questionStartedAtBySession.get(session.id)) {
-        throw new ConflictException('The current question has not started');
+        this.questionStartedAtBySession.set(
+          session.id,
+          session.started_at ?? new Date(),
+        );
       }
 
       const revisionQuestion = await this.getPlayableRevisionQuestion(
@@ -372,6 +419,22 @@ export class GameService {
     });
 
     this.gameGateway.emitLeaderboard(await this.getLeaderboard(gameSessionId));
+    const session = await this.getSessionOrFail(gameSessionId);
+    if (session.current_question_index > 0) {
+      const revisionQuestion = await this.getRevisionQuestion(
+        session,
+        session.current_question_index,
+      );
+      if (revisionQuestion) {
+        this.gameGateway.emitAnswerCount(
+          gameSessionId,
+          await this.getAnswerCount(
+            gameSessionId,
+            revisionQuestion.question.id,
+          ),
+        );
+      }
+    }
     return {
       accepted: true,
       points_awarded: result.points,
@@ -477,6 +540,26 @@ export class GameService {
     if (session.host_id !== hostId) {
       throw new ForbiddenException('Only the host can control this game');
     }
+  }
+
+  private async getAnswerCount(
+    gameSessionId: string,
+    questionId: string,
+  ): Promise<number> {
+    const players = await this.gamePlayerModel.findAll({
+      where: { game_session_id: gameSessionId },
+      attributes: ['id'],
+    });
+    if (players.length === 0) {
+      return 0;
+    }
+
+    return this.playerAnswerModel.count({
+      where: {
+        question_id: questionId,
+        game_player_id: players.map((player) => player.id),
+      },
+    });
   }
 
   private async getQuestionCount(
