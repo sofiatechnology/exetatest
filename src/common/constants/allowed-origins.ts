@@ -1,5 +1,6 @@
 export const ALLOWED_ORIGINS = [
   'https://exetatest.expo.app',
+  'https://exetatest.vercel.app',
   'https://www.exetatest.live',
   'http://localhost:8081',
 ];

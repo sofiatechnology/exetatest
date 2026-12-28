@@ -24,6 +24,47 @@ import {
  */
 type EmailStrategy = 'smtp' | 'resend' | 'smtp-resend';
 
+const REQUEST_TYPE_LABELS = {
+  all: 'Supprimer tout le compte et toutes les données',
+  partial: 'Supprimer uniquement certaines données',
+  anonymize: 'Anonymiser le compte',
+} as const;
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function buildSimpleEmailHtml(options: {
+  title: string;
+  intro: string;
+  rows: Array<[string, string]>;
+  footer: string;
+}): string {
+  const rows = options.rows
+    .map(
+      ([label, value]) =>
+        `<tr><td style="padding:8px 0;font-weight:700;vertical-align:top;width:180px;">${escapeHtml(label)}</td><td style="padding:8px 0;">${escapeHtml(value)}</td></tr>`,
+    )
+    .join('');
+
+  return `<!DOCTYPE html>
+<html lang="fr">
+  <body style="margin:0;padding:24px;background:#FCFDF7;color:#1A1C19;font-family:Roboto,Arial,sans-serif;">
+    <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border:1px solid #C2C9BD;border-radius:16px;padding:24px;">
+      <h1 style="margin:0 0 12px;font-size:22px;">${escapeHtml(options.title)}</h1>
+      <p style="margin:0 0 16px;line-height:1.5;">${escapeHtml(options.intro)}</p>
+      <table style="width:100%;border-collapse:collapse;">${rows}</table>
+      <p style="margin:20px 0 0;line-height:1.5;color:#424940;">${escapeHtml(options.footer)}</p>
+    </div>
+  </body>
+</html>`;
+}
+
 interface SendEmailOptions {
   to: string;
   subject: string;
@@ -147,6 +188,15 @@ export class EmailService {
       this.configService.get<string>('EMAIL_REPLY_TO') ??
       this.configService.get<string>('SUPPORT_EMAIL') ??
       undefined
+    );
+  }
+
+  getSupportInbox(): string {
+    return (
+      this.configService.get<string>('SUPPORT_EMAIL') ??
+      this.configService.get<string>('SMTP_USER') ??
+      this.configService.get<string>('EMAIL_FROM') ??
+      'exetatest@gmail.com'
     );
   }
 
@@ -495,6 +545,97 @@ export class EmailService {
       category: 'transactional',
       idempotencyKey: `invite-${email}-${setTitle.slice(0, 40)}`,
       tags: [{ name: 'category', value: 'transactional' }],
+    });
+  }
+
+  async sendDataDeletionEmails(payload: {
+    email: string;
+    requestType: 'all' | 'partial' | 'anonymize';
+    dataToDelete: string[];
+    reason?: string;
+    platform?: string;
+    accountEmail?: string;
+    matchedUserId?: string | null;
+  }): Promise<void> {
+    const appName = this.getAppName();
+    const appUrl = this.getAppUrl();
+    const inbox = this.getSupportInbox();
+    const requestLabel = REQUEST_TYPE_LABELS[payload.requestType];
+    const dataLabel =
+      payload.dataToDelete.length > 0
+        ? payload.dataToDelete.join(', ')
+        : 'Non applicable';
+    const reason = payload.reason?.trim() || 'Non précisée';
+    const platform = payload.platform?.trim() || 'Non précisée';
+    const accountEmail = payload.accountEmail?.trim() || 'Non fourni';
+    const matchedAccount = payload.matchedUserId
+      ? `Oui (${payload.matchedUserId})`
+      : 'Aucun compte trouvé pour cet email';
+
+    const teamText = [
+      `Nouvelle demande de suppression de données ${appName}`,
+      '',
+      `Email de confirmation : ${payload.email}`,
+      `Email du compte connecté : ${accountEmail}`,
+      `Type de demande : ${requestLabel}`,
+      `Données concernées : ${dataLabel}`,
+      `Raison : ${reason}`,
+      `Plateforme : ${platform}`,
+      `Compte correspondant : ${matchedAccount}`,
+      '',
+      'Traiter cette demande sous 7 jours ouvrables, puis confirmer par email.',
+    ].join('\n');
+
+    await this.sendEmail({
+      appName,
+      to: inbox,
+      subject: `[${appName}] Demande de suppression de données — ${payload.email}`,
+      html: buildSimpleEmailHtml({
+        title: 'Demande de suppression de données',
+        intro: `Une nouvelle demande a été envoyée depuis ${appName}.`,
+        rows: [
+          ['Email de confirmation', payload.email],
+          ['Email du compte connecté', accountEmail],
+          ['Type de demande', requestLabel],
+          ['Données concernées', dataLabel],
+          ['Raison', reason],
+          ['Plateforme', platform],
+          ['Compte correspondant', matchedAccount],
+        ],
+        footer:
+          'Traitez cette demande sous 7 jours ouvrables, puis confirmez la suppression par email.',
+      }),
+      text: teamText,
+      category: 'transactional',
+      tags: [{ name: 'category', value: 'privacy' }],
+    });
+
+    await this.sendEmail({
+      appName,
+      to: payload.email,
+      subject: `${appName} — Accusé de réception de votre demande de suppression`,
+      html: buildSimpleEmailHtml({
+        title: 'Demande bien reçue',
+        intro: `Bonjour, nous avons bien reçu votre demande de suppression de données pour ${appName}.`,
+        rows: [
+          ['Type de demande', requestLabel],
+          ['Données concernées', dataLabel],
+        ],
+        footer: `Notre équipe la traitera sous 7 jours ouvrables. Vous recevrez une confirmation à cette adresse une fois la suppression effectuée. Si vous n'êtes pas à l'origine de cette demande, ignorez cet email ou contactez ${inbox}. ${appUrl}`,
+      }),
+      text: [
+        `Bonjour,`,
+        '',
+        `Nous avons bien reçu votre demande de suppression de données pour ${appName}.`,
+        `Type de demande : ${requestLabel}`,
+        `Données concernées : ${dataLabel}`,
+        '',
+        `Notre équipe la traitera sous 7 jours ouvrables. Vous recevrez une confirmation une fois la suppression effectuée.`,
+        '',
+        `Si vous n'êtes pas à l'origine de cette demande, ignorez cet email ou contactez ${inbox}.`,
+      ].join('\n'),
+      category: 'transactional',
+      tags: [{ name: 'category', value: 'privacy' }],
     });
   }
 

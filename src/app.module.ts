@@ -26,6 +26,7 @@ import { GamePlayer } from './models/game-player.model';
 import { PlayerAnswer } from './models/player-answer.model';
 import { GameModule } from './game/game.module';
 import { RevisionModule } from './revision/revision.module';
+import { PrivacyModule } from './privacy/privacy.module';
 
 @Module({
   imports: [
@@ -99,6 +100,7 @@ import { RevisionModule } from './revision/revision.module';
     CourseModule,
     QuestionModule,
     RevisionModule,
+    PrivacyModule,
   ],
   controllers: [],
   providers: [
