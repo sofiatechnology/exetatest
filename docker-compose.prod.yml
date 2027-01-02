@@ -1,0 +1,22 @@
+# Production: API container only.
+# Neon Cloud is a managed serverless Postgres service, so this file does not
+# start Neon Local or a local database container. Inject DATABASE_URL from
+# the host environment or from .env.production.
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    container_name: exetatest-api-prod
+    ports:
+      - '${PORT:-9080}:9080'
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      PORT: 9080
+      HOST: 0.0.0.0
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the Neon Cloud connection string}
+      DB_SSL_REJECT_UNAUTHORIZED: 'true'
+    restart: unless-stopped

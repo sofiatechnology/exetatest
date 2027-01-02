@@ -1,0 +1,3 @@
+# Default local command (`docker compose up`) starts the development stack.
+include:
+  - docker-compose.dev.yml

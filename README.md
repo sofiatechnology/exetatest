@@ -88,7 +88,8 @@ Socket.IO server share the same allowed-origin list.
 ### Prerequisites
 
 - Node.js (LTS)
-- PostgreSQL
+- Docker and Docker Compose
+- A [Neon](https://neon.com) project, API key, and project ID
 - A Resend API key and verified sender domain for OTP emails
 
 ### Setup
@@ -108,6 +109,91 @@ npm run start:dev
 
 By default, the API is available at `http://localhost:9080`; set `PORT` to
 change the port.
+
+The database connection is selected with `DATABASE_URL`:
+
+| Environment | `DATABASE_URL` | Database |
+|---|---|---|
+| Development | `postgres://neon:npg@neon-local:5432/exetatest?sslmode=require` | Neon Local proxy |
+| Production | `postgresql://USER:PASSWORD@YOUR-NEON-HOST.neon.tech/exetatest?sslmode=require` | Neon Cloud |
+
+If `DATABASE_URL` is not set, the API still accepts the older `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, and `DB_NAME` variables.
+
+### Local development with Docker and Neon Local
+
+[Neon Local](https://neon.com/docs/local/neon-local) is a Docker proxy. The API talks to Postgres on the Compose network, and Neon Local routes those queries to an ephemeral Neon branch. The branch is created when the `neon-local` container starts and deleted when it stops.
+
+1. Copy the development env file and add your Neon credentials:
+
+```bash
+cp .env.development.example .env.development
+```
+
+Set `NEON_API_KEY` and `NEON_PROJECT_ID` from the Neon console. Keep this `DATABASE_URL` for containers:
+
+```env
+NODE_ENV=development
+DATABASE_URL=postgres://neon:npg@neon-local:5432/exetatest?sslmode=require
+NEON_API_KEY=your-neon-api-key
+NEON_PROJECT_ID=your-neon-project-id
+```
+
+If you run the API on the host and only Neon Local in Docker, use `localhost` instead of `neon-local`.
+
+2. Start the development stack:
+
+```bash
+docker compose -f docker-compose.dev.yml --env-file .env.development up --build
+```
+
+`docker compose --env-file .env.development up --build` starts the same development stack, because `docker-compose.yml` includes `docker-compose.dev.yml`. You can also run `npm run docker:dev`.
+
+3. Open the API at `http://localhost:9080` and Swagger at `http://localhost:9080/`.
+
+Useful checks:
+
+```bash
+docker compose -f docker-compose.dev.yml ps
+docker compose -f docker-compose.dev.yml logs -f app
+```
+
+Stop the stack with:
+
+```bash
+docker compose -f docker-compose.dev.yml down
+```
+
+That also deletes the ephemeral Neon branch, unless `DELETE_BRANCH=false`.
+
+### Production deploy with Neon Cloud
+
+Production connects straight to the Neon Cloud database. `docker-compose.prod.yml` runs the API container and reads `DATABASE_URL` from `.env.production` or the host environment. Neon Cloud is the managed serverless database for this environment.
+
+1. Copy the production env file and set the real Neon Cloud URL and secrets:
+
+```bash
+cp .env.production.example .env.production
+```
+
+```env
+NODE_ENV=production
+DATABASE_URL=postgresql://USER:PASSWORD@YOUR-NEON-HOST.neon.tech/exetatest?sslmode=require
+```
+
+2. Build and start the production container:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production up --build -d
+```
+
+On a hosting platform, inject the same variables into the container environment. Keep `DATABASE_URL` pointed at the Neon Cloud host.
+
+`DATABASE_URL` is the switch between environments:
+
+- development Compose sets `DATABASE_URL` to the Neon Local service
+- production Compose and the host platform set `DATABASE_URL` to the Neon Cloud URL
+
+Never bake secrets or database URLs into the image. Pass them at runtime through environment variables.
 
 ### Google sign-in and mobile sessions
 

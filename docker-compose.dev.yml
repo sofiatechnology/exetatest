@@ -1,0 +1,48 @@
+# Local development: NestJS API + Neon Local proxy.
+# Neon Local creates an ephemeral branch on start and deletes it on stop.
+services:
+  neon-local:
+    image: neondatabase/neon_local:latest
+    container_name: exetatest-neon-local
+    ports:
+      - '5432:5432'
+    environment:
+      NEON_API_KEY: ${NEON_API_KEY:?Set NEON_API_KEY in .env.development}
+      NEON_PROJECT_ID: ${NEON_PROJECT_ID:?Set NEON_PROJECT_ID in .env.development}
+      DELETE_BRANCH: ${DELETE_BRANCH:-true}
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -p 5432 -U neon || exit 1']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: exetatest-api-dev
+    ports:
+      - '${PORT:-9080}:9080'
+    env_file:
+      - .env.development
+    environment:
+      NODE_ENV: development
+      PORT: 9080
+      HOST: 0.0.0.0
+      # App container talks to Neon Local on the Compose network.
+      DATABASE_URL: postgres://neon:npg@neon-local:5432/${DB_NAME:-exetatest}?sslmode=require
+      DB_HOST: neon-local
+      DB_PORT: 5432
+      DB_USER: neon
+      DB_PASS: npg
+      DB_NAME: ${DB_NAME:-exetatest}
+      DB_SSL_REJECT_UNAUTHORIZED: 'false'
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      neon-local:
+        condition: service_healthy
+    restart: unless-stopped

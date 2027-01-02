@@ -27,12 +27,13 @@ import { PlayerAnswer } from './models/player-answer.model';
 import { GameModule } from './game/game.module';
 import { RevisionModule } from './revision/revision.module';
 import { PrivacyModule } from './privacy/privacy.module';
+import { createDatabaseOptions } from './common/database-connection';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '.env',
+      envFilePath: [`.env.${process.env.NODE_ENV ?? 'development'}`, '.env'],
     }),
     ThrottlerModule.forRootAsync({
       imports: [ConfigModule],
@@ -46,35 +47,8 @@ import { PrivacyModule } from './privacy/privacy.module';
     }),
     SequelizeModule.forRootAsync({
       imports: [ConfigModule],
-      useFactory: (configService: ConfigService) => {
-        const isProduction =
-          configService.get<string>('NODE_ENV') === 'production';
-        const synchronize = configService.get<string>('DB_SYNCHRONIZE');
-        const shouldSynchronize = synchronize
-          ? synchronize === 'true'
-          : !isProduction;
-
-        return {
-          dialect: 'postgres',
-          host: configService.get<string>('DB_HOST'),
-          port: configService.get<number>('DB_PORT'),
-          username: configService.get<string>('DB_USER'),
-          password: configService.get<string>('DB_PASS'),
-          database: configService.get<string>('DB_NAME'),
-          dialectOptions: {
-            ssl: {
-              require: true,
-              rejectUnauthorized: false,
-            },
-          },
-          autoLoadModels: true,
-          synchronize: shouldSynchronize,
-          logging:
-            configService.get<string>('NODE_ENV') === 'development'
-              ? console.log
-              : false,
-        };
-      },
+      useFactory: (configService: ConfigService) =>
+        createDatabaseOptions(configService),
       inject: [ConfigService],
     }),
     SequelizeModule.forFeature([

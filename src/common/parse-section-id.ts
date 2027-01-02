@@ -9,6 +9,14 @@ export function parseSectionIdInput(value: unknown): number | undefined {
   if (typeof value === 'number') {
     return value;
   }
-  const parsed = parseInt(String(value).trim(), 10);
-  return Number.isNaN(parsed) ? (value as number) : parsed;
+  if (typeof value === 'number') {
+    return value;
+  }
+
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+
+  const parsed = parseInt(value.trim(), 10);
+  return Number.isNaN(parsed) ? undefined : parsed;
 }
