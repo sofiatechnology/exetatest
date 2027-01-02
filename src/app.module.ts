@@ -33,7 +33,12 @@ import { createDatabaseOptions } from './common/database-connection';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: [`.env.${process.env.NODE_ENV ?? 'development'}`, '.env'],
+      // Host runs use `.env`. Docker Compose injects `.env.development` or
+      // `.env.production` into process.env, which takes precedence over files.
+      envFilePath:
+        process.env.NODE_ENV === 'production'
+          ? ['.env.production', '.env']
+          : ['.env'],
     }),
     ThrottlerModule.forRootAsync({
       imports: [ConfigModule],

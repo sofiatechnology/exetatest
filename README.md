@@ -104,7 +104,7 @@ cp .env.example .env
 Fill in your `.env` file with your database and email credentials, then run:
 
 ```bash
-npm run start:dev
+npm run dev
 ```
 
 By default, the API is available at `http://localhost:9080`; set `PORT` to
@@ -118,6 +118,8 @@ The database connection is selected with `DATABASE_URL`:
 | Production | `postgresql://USER:PASSWORD@YOUR-NEON-HOST.neon.tech/exetatest?sslmode=require` | Neon Cloud |
 
 If `DATABASE_URL` is not set, the API still accepts the older `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS`, and `DB_NAME` variables.
+
+Host commands such as `npm run dev` load `.env`. The hostname `neon-local` resolves only inside Docker Compose, so keep host `DATABASE_URL` or `DB_HOST` pointed at `localhost` or Neon Cloud. Docker Compose injects the Neon Local URL for the API container.
 
 ### Local development with Docker and Neon Local
 
@@ -181,6 +183,12 @@ DATABASE_URL=postgresql://USER:PASSWORD@YOUR-NEON-HOST.neon.tech/exetatest?sslmo
 ```
 
 2. Build and start the production container:
+
+```bash
+./deploy.sh
+```
+
+That script checks `.env.production` and Docker, applies `npm run db:migrate` against Neon Cloud, then starts the production container. You can also run the Compose command directly:
 
 ```bash
 docker compose -f docker-compose.prod.yml --env-file .env.production up --build -d

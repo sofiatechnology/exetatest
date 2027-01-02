@@ -1,24 +1,53 @@
-import 'dotenv/config';
+import { config } from 'dotenv';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { Sequelize } from 'sequelize';
+import { Options, Sequelize } from 'sequelize';
 
-async function main() {
-  const sequelize = new Sequelize({
+if (process.env.NODE_ENV === 'production') {
+  config({ path: '.env.production' });
+}
+config();
+
+function shouldRejectUnauthorized(): boolean {
+  const rejectUnauthorized = process.env.DB_SSL_REJECT_UNAUTHORIZED;
+  if (rejectUnauthorized) {
+    return rejectUnauthorized === 'true';
+  }
+
+  return process.env.NODE_ENV === 'production';
+}
+
+function createSequelize(): Sequelize {
+  const dialectOptions: Options['dialectOptions'] = {
+    ssl: {
+      require: true,
+      rejectUnauthorized: shouldRejectUnauthorized(),
+    },
+  };
+
+  const databaseUrl = process.env.DATABASE_URL;
+  if (databaseUrl) {
+    return new Sequelize(databaseUrl, {
+      dialect: 'postgres',
+      dialectOptions,
+      logging: console.log,
+    });
+  }
+
+  return new Sequelize({
     dialect: 'postgres',
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT || 5432),
     username: process.env.DB_USER,
     password: process.env.DB_PASS,
     database: process.env.DB_NAME,
-    dialectOptions: {
-      ssl: {
-        require: true,
-        rejectUnauthorized: false,
-      },
-    },
+    dialectOptions,
     logging: console.log,
   });
+}
+
+async function main() {
+  const sequelize = createSequelize();
 
   await sequelize.authenticate();
 
