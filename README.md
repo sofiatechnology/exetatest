@@ -383,6 +383,30 @@ This project grows through community effort, and contributions of every kind are
 6. Update Swagger docs for any endpoint you add or change.
 7. Open a pull request describing what changed and why.
 
+## Continuous integration
+
+GitHub Actions runs three workflows:
+
+- `.github/workflows/lint-and-format.yml` checks ESLint and Prettier on pushes and pull requests to `main` and `staging`
+- `.github/workflows/tests.yml` runs `npm test` with coverage and uploads the report
+- `.github/workflows/docker-build-and-push.yml` builds and pushes the production image to Docker Hub from `main`
+
+Add these repository secrets before the Docker workflow can publish:
+
+- `DOCKER_USERNAME`
+- `DOCKER_PASSWORD`
+- `DATABASE_URL` (optional for unit tests; CI uses a fallback URL when it is missing)
+
+Local checks:
+
+```bash
+npm run lint
+npm run format:check
+npm test
+```
+
+If lint or formatting fails, fix with `npm run lint:fix` and `npm run format`.
+
 ### Code Style
 
 - Favor clarity over cleverness. This project is meant to be read and learned from.

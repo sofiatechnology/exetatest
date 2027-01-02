@@ -7,6 +7,7 @@ import { Question } from '../models/question.model';
 import { Response } from '../models/response.model';
 import { Revision } from '../models/revision.model';
 import { RevisionQuestion } from '../models/revision-question.model';
+import { User } from '../models/user.model';
 import { GameGateway } from './game.gateway';
 import { calculateGameScore } from './game.service';
 import { GameService } from './game.service';
@@ -147,6 +148,7 @@ describe('GameService.submitAnswer', () => {
           provide: getModelToken(Response),
           useValue: questionResponseModel,
         },
+        { provide: getModelToken(User), useValue: {} },
         { provide: getConnectionToken(), useValue: sequelize },
         { provide: GameGateway, useValue: gateway },
       ],
@@ -157,7 +159,7 @@ describe('GameService.submitAnswer', () => {
 
   afterEach(async () => {
     jest.clearAllMocks();
-    await testingModule.close();
+    await testingModule?.close();
   });
 
   it('stores the validated answer and awards points without returning correctness', async () => {

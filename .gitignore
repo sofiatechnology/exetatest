@@ -20,6 +20,9 @@ lerna-debug.log*
 # Tests
 /coverage
 /.nyc_output
+eslint-report.json
+eslint-report.txt
+jest-results.json
 
 # IDEs and editors
 /.idea

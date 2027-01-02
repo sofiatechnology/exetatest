@@ -1,0 +1,64 @@
+name: Lint and Format
+
+on:
+  push:
+    branches: [main, staging]
+  pull_request:
+    branches: [main, staging]
+
+jobs:
+  lint-and-format:
+    name: ESLint and Prettier
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: npm
+
+      - name: Install dependencies
+        id: install
+        run: npm ci
+
+      - name: Run ESLint
+        id: eslint
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
+        run: npm run lint -- --format json --output-file eslint-report.json
+
+      - name: Annotate ESLint failures
+        if: steps.eslint.outcome == 'failure'
+        run: |
+          echo "::error title=ESLint failed::Lint issues were found. Fix them with \`npm run lint:fix\` and \`npm run format\`."
+          if [ -f eslint-report.json ]; then
+            node -e '
+              const report = require("./eslint-report.json");
+              for (const file of report) {
+                const relativePath = file.filePath.replace(process.cwd() + "/", "");
+                for (const message of file.messages) {
+                  if (message.severity !== 2) continue;
+                  const rule = message.ruleId ? ` (${message.ruleId})` : "";
+                  console.log(`::error file=${relativePath},line=${message.line},col=${message.column},title=ESLint::${message.message}${rule}`);
+                }
+              }
+            '
+          fi
+
+      - name: Run Prettier check
+        id: prettier
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
+        run: npm run format:check
+
+      - name: Annotate Prettier failures
+        if: steps.prettier.outcome == 'failure'
+        run: |
+          echo "::error title=Prettier check failed::Formatting issues were found. Fix them with \`npm run format\`."
+
+      - name: Fail if lint or format issues were found
+        if: steps.eslint.outcome == 'failure' || steps.prettier.outcome == 'failure' || steps.install.outcome == 'failure'
+        run: exit 1
